@@ -10,7 +10,9 @@ import { expect, test } from './helpers/base.js';
 const open = ( page: Page, options: { closeOnBackdrop?: boolean } = {} ) =>
 	page.evaluate( ( given ) => {
 		const lightbox = window.ZenLightbox.createLightbox( {
-			items: [ { src: '/tests/fixtures/grid-1.png' } ],
+			items: [ 1, 2 ].map( ( number ) => ( {
+				src: `/tests/fixtures/grid-${ number }.png`,
+			} ) ),
 			...given,
 		} );
 		const log: string[] = [];
@@ -23,8 +25,8 @@ const open = ( page: Page, options: { closeOnBackdrop?: boolean } = {} ) =>
 		return lightbox.open();
 	}, options );
 
-/** An empty place of the stage, to the left of the image. */
-const BESIDE = { x: 60, y: 450 };
+/** An empty place of the stage, to the left of the image and below the arrow. */
+const BESIDE = { x: 60, y: 700 };
 
 const events = ( page: Page ) =>
 	page.evaluate( () => ( window as unknown as { log: string[] } ).log );
@@ -74,7 +76,7 @@ test( 'a part of the page gives its language and direction', async ( {
 	const dialog = page.getByRole( 'dialog' );
 	await expect( dialog ).toHaveAttribute( 'lang', 'ar' );
 	await expect( dialog ).toHaveAttribute( 'dir', 'rtl' );
-	const box = await dialog.getByRole( 'button' ).boundingBox();
+	const box = await dialog.locator( '.zenlightbox-close' ).boundingBox();
 	expect( box ).toEqual( { x: 16, y: 16, width: 44, height: 44 } );
 } );
 
@@ -216,6 +218,28 @@ for ( const [ name, content ] of Object.entries( THEMES ) ) {
 			'row-gap',
 			'0px'
 		);
+		// The arrows, a mirrored one and one as it is drawn.
+		for ( const [ name, x, tip ] of [
+			[ 'previous', 16, 'left' ],
+			[ 'next', 1220, 'right' ],
+		] as const ) {
+			const arrow = page.locator( `.zenlightbox-arrow--${ name }` );
+			const place = ( await arrow.boundingBox() )!;
+			expect( place ).toEqual( {
+				x,
+				y: expect.any( Number ),
+				width: 44,
+				height: 44,
+			} );
+			expect( Math.abs( place.y - 428 ) ).toBeLessThan( 40 );
+			expect(
+				await arrow.locator( 'svg' ).evaluate( ( node ) => {
+					const { width } = node.getBoundingClientRect();
+					const matrix = ( node as SVGSVGElement ).getScreenCTM()!;
+					return [ width, matrix.a < 0 ? 'left' : 'right' ];
+				} )
+			).toEqual( [ 24, tip ] );
+		}
 		await button.click();
 		await expect( page.locator( 'dialog' ) ).toHaveCount( 0 );
 		expect( await events( page ) ).toEqual( [ 'open', 'button', 'close' ] );

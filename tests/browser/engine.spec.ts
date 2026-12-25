@@ -414,9 +414,10 @@ for ( const loop of [ false, true ] ) {
 				);
 			} );
 			expect( left.flat() ).toEqual( [] );
-			expect( await page.locator( '[class*="swiper"]' ).count() ).toBe(
-				0
-			);
+			// The page has a slider of its own.
+			await expect(
+				page.locator( '[class*="swiper"]:not(#slider, #slider *)' )
+			).toHaveCount( 0 );
 		} );
 	} );
 }
@@ -444,9 +445,8 @@ for ( const count of [ 1, 2, 3, 6 ] ) {
 				}
 				if ( count === 1 ) {
 					await page.waitForTimeout( 50 );
-					expect( await read( page ) ).toEqual(
-						way === 'call' ? [] : [ ...DRAG, '(dragend)' ]
-					);
+					// One item stays where it is, also under the pointer.
+					expect( await read( page ) ).toEqual( [] );
 					await page.waitForTimeout( 150 );
 					expect( await isInPlace( page ) ).toEqual( [
 						[ '0', true, 0 ],
@@ -468,6 +468,60 @@ for ( const count of [ 1, 2, 3, 6 ] ) {
 			count
 		);
 		expect( warnings ).toEqual( [] );
+	} );
+}
+
+for ( const dir of [ 'ltr', 'rtl' ] as const ) {
+	test( `goTo() moves toward the item, ${ dir }`, async ( { page } ) => {
+		for ( const [ steps, from, target ] of [
+			// Around the start, around the end, and from end to end.
+			[ -1, 3, 2 ],
+			[ -1, 3, 0 ],
+			[ 5, 1, 2 ],
+			[ 0, 0, 3 ],
+		] as const ) {
+			await open( page, { count: 4, loop: true, duration: 200, dir } );
+			for ( let step = 0; step < Math.abs( steps ); step++ ) {
+				await page.evaluate( ( isBack ) => {
+					const { engine } = window as unknown as Lab;
+					engine[ isBack ? 'prev' : 'next' ]();
+				}, steps < 0 );
+				await until( page, /settle/ );
+			}
+			expect( await index( page ) ).toBe( from );
+			// The first place beside the middle where the old item is seen.
+			const moved = await page.evaluate(
+				async ( [ old, next ] ) => {
+					const { lightbox } = window as unknown as Lab;
+					const slide = document.querySelector(
+						`[data-zenlightbox-index="${ old }"]`
+					)!;
+					const places: number[] = [];
+					const settled = new Promise( ( done ) =>
+						lightbox.on( 'settle', done )
+					);
+					let isDone = false;
+					void settled.then( () => ( isDone = true ) );
+					lightbox.goTo( next );
+					while ( ! isDone ) {
+						await new Promise( requestAnimationFrame );
+						places.push( slide.getBoundingClientRect().x );
+					}
+					return places.find( ( x ) => Math.abs( x ) > 3 )!;
+				},
+				[ from, target ] as const
+			);
+			const isLeft = target > from === ( dir === 'ltr' );
+			expect( moved < 0, `${ from } to ${ target }` ).toBe( isLeft );
+			await until( page, /settle/ );
+			expect( await index( page ) ).toBe( target );
+			expect( await isInPlace( page ) ).toEqual( [
+				[ String( target ), true, 0 ],
+			] );
+			await page.evaluate( () =>
+				( window as unknown as Lab ).lightbox.destroy()
+			);
+		}
 	} );
 }
 
