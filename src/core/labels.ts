@@ -30,6 +30,14 @@ export const DEFAULT_LABELS: Readonly<
 	itemPosition: 'Item {current} of {total}',
 	positionWithText: '{position}: {text}',
 	caption: 'Caption',
+	zoomIn: 'Zoom in',
+	zoomOut: 'Zoom out',
+	zoomReset: 'Reset zoom',
+	zoomLevel: 'Zoom {percent}%',
+	panUp: 'Move image up',
+	panDown: 'Move image down',
+	panLeft: 'Move image left',
+	panRight: 'Move image right',
 };
 
 /** A character that can be seen or spoken. A zero-width space is none. */
