@@ -1316,6 +1316,7 @@ The defaults are set on `:where(.zenlightbox)`, which counts for nothing. A page
 | `--zenlightbox-loader-size` | `32px` | Size of the loading indicator |
 | `--zenlightbox-loader-color` | `var(--zenlightbox-color)` | Colour of the loading indicator |
 | `--zenlightbox-error-color` | `var(--zenlightbox-color)` | Colour of the error text |
+| `--zenlightbox-error-border-color` | `rgb(255 255 255 / 0.5)` | Edge of the button in the error state |
 | `--zenlightbox-counter-color` | `var(--zenlightbox-color)` | Colour of the counter |
 | `--zenlightbox-caption-color` | `var(--zenlightbox-color)` | Colour of the caption |
 | `--zenlightbox-caption-background` | `rgb(0 0 0 / 0.6)` | Background of the caption |
@@ -1670,6 +1671,8 @@ The icons are drawn for this project.
 | 2026-12-25 | The engine tells its events after the code of the slider has run, in the same task | A `change` listener may close the lightbox. The slider throws when it is destroyed in the middle of its own event | Destroying it in a later task, which leaves its listeners on the page for that time | Decided |
 | 2026-12-25 | A `tap` waits for the `click` of the same press | Only the `click` tells a double click and Ctrl apart: the slider cancels the pointer down, so no `mousedown` follows | Counting presses by time | Decided |
 | 2026-12-25 | Quick calls of `next()` in a loop are all followed | Four of five were lost with the default of the slider | Dropping them, which the engine contract allows | Decided |
+| 2026-12-25 | An item that failed keeps its error state when a new list has it too | Nothing tries again by itself. An `error` listener that gives the same list would otherwise load for ever | Another try with each list | Decided |
+| 2026-12-25 | `error` for an item that cannot be shown at all comes in a microtask | The error state is there at once, and the event follows the `open` or the `change` that led to the item | The event before `open` | Decided |
 
 An issue that settles an open entry adds a new line with its date and leaves the old one in place.
 
