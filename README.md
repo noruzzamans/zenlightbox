@@ -751,3 +751,7 @@ In Firefox 110 and 111 the lightbox opens, but those versions ignore the attribu
 - **Attributes** carry the fields of an item and no options.
 - **A list** has at most 2,000 items. A caption is cut after 5,000 characters.
 - **Only ES modules and the classic script.** There is no CommonJS build.
+
+## Changes and security
+
+[CHANGELOG.md](CHANGELOG.md) lists what each version brings. [SECURITY.md](SECURITY.md) says how to report a vulnerability in private.
