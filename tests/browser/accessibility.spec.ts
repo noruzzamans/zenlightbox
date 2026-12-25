@@ -170,13 +170,17 @@ const readFocus = ( page: Page ) =>
 		};
 	} );
 
+/** The stop that follows the item. */
+const firstTool = ( page: Page ) =>
+	page.locator( '.zenlightbox-toolbar .zenlightbox-button:enabled' ).first();
+
 /** The stops in the order of the tree, by the kind the issue names. */
 const readStops = ( page: Page ) =>
 	dialog( page ).evaluate( ( node ) => {
 		const kinds = [
 			'.zenlightbox-slide *',
-			'.zenlightbox-close',
 			'.zenlightbox-toolbar *',
+			'.zenlightbox-close',
 			'.zenlightbox-arrow--previous',
 			'.zenlightbox-arrow--next',
 			'.zenlightbox-pan *',
@@ -260,7 +264,7 @@ test.describe( 'name and focus', () => {
 			await box.evaluate( ( node ) => node.matches( ':modal' ) )
 		).toBe( true );
 		await page.keyboard.press( 'Tab' );
-		await expect( part( page, 'close' ) ).toBeFocused();
+		await expect( firstTool( page ) ).toBeFocused();
 		await page.keyboard.press( 'Escape' );
 		await isGone( page );
 		await expect( page.locator( '#open' ) ).toBeFocused();
@@ -554,7 +558,7 @@ test.describe( 'contrast', () => {
 		'YouTube before the press',
 		'error',
 	] as const satisfies readonly DialogState[] ) {
-		test( `icons over a white and a black image: ${ state }`, async ( {
+		test( `icons on what is behind them: ${ state }`, async ( {
 			page,
 		} ) => {
 			await openState( page, state, {
@@ -570,24 +574,59 @@ test.describe( 'contrast', () => {
 						colour: getComputedStyle(
 							node.querySelector( '.zenlightbox-icon' )!
 						).color,
-						background: getComputedStyle( node ).backgroundColor,
+						// Its own face first, then that of a pad it stands on.
+						faces: [ node, node.closest( '.zenlightbox-pan' ) ]
+							.filter( ( face ) => face !== null )
+							.map(
+								( face ) =>
+									getComputedStyle( face ).backgroundColor
+							),
+						isInBar: node.matches(
+							'.zenlightbox-toolbar *, .zenlightbox-close'
+						),
 					} ) )
 				);
 			expect( icons.length ).toBeGreaterThan( 2 );
-			for ( const { name, colour, background } of icons ) {
-				expect(
-					worstContrast(
-						readColour( colour ),
-						readColour( background )
-					),
-					name
-				).toBeGreaterThanOrEqual( 3 );
+			// No item reaches the bar: the ground of the lightbox is behind it.
+			const ground = await part( page, 'backdrop' ).evaluate(
+				( node ) => {
+					const { backgroundColor, opacity } =
+						getComputedStyle( node );
+					return { backgroundColor, opacity };
+				}
+			);
+			expect( ground.opacity ).toBe( '1' );
+			for ( const { name, colour, faces, isInBar } of icons ) {
+				for ( const behind of isInBar
+					? [ readColour( ground.backgroundColor ) ]
+					: [ WHITE, BLACK ] ) {
+					const face = faces.reduceRight(
+						( under, top ) => blend( readColour( top ), under ),
+						behind
+					);
+					expect(
+						contrast( blend( readColour( colour ), face ), face ),
+						name
+					).toBeGreaterThanOrEqual( 3 );
+				}
 			}
 		} );
 	}
 
+	test( 'the counter on the ground of the lightbox', async ( { page } ) => {
+		await openState( page, 'image with a caption' );
+		const [ colour ] = await readPair( page, 'counter' );
+		const [ , background ] = await readPair( page, 'backdrop' );
+		const ground = readColour( background );
+		expect(
+			contrast( blend( readColour( colour ), ground ), ground )
+		).toBeGreaterThanOrEqual( 4.5 );
+	} );
+
 	test( 'the focus ring on the face of its button', async ( { page } ) => {
 		await openState( page, 'zoomed' );
+		const [ , background ] = await readPair( page, 'backdrop' );
+		const ground = readColour( background );
 		await dialog( page ).focus();
 		const seen: string[] = [];
 		for ( let count = 0; count < 8; count++ ) {
@@ -599,7 +638,16 @@ test.describe( 'contrast', () => {
 					? {
 							name: node.getAttribute( 'aria-label' )!,
 							colour: style.outlineColor,
-							face: style.backgroundColor,
+							// Its own face first, then that of a pad it stands on.
+							faces: [ node, node.closest( '.zenlightbox-pan' ) ]
+								.filter( ( face ) => face !== null )
+								.map(
+									( face ) =>
+										getComputedStyle( face ).backgroundColor
+								),
+							isInBar: node.matches(
+								'.zenlightbox-toolbar *, .zenlightbox-close'
+							),
 							// Inside the button: nothing else is behind it.
 							end:
 								parseFloat( style.outlineOffset ) +
@@ -612,8 +660,12 @@ test.describe( 'contrast', () => {
 			}
 			seen.push( ring.name );
 			expect( ring.end, ring.name ).toBeLessThanOrEqual( 0 );
-			for ( const image of [ WHITE, BLACK ] ) {
-				const face = blend( readColour( ring.face ), image );
+			// No item reaches the bar.
+			for ( const behind of ring.isInBar ? [ ground ] : [ WHITE, BLACK ] ) {
+				const face = ring.faces.reduceRight(
+					( under, top ) => blend( readColour( top ), under ),
+					behind
+				);
 				expect(
 					contrast( blend( readColour( ring.colour ), face ), face ),
 					ring.name
@@ -782,7 +834,7 @@ test.describe( 'the keyboard alone', () => {
 			);
 			await frame.focus();
 			await page.keyboard.press( 'Tab' );
-			await expect( part( page, 'close' ) ).toBeFocused();
+			await expect( firstTool( page ) ).toBeFocused();
 		} );
 	}
 

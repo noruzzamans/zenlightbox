@@ -43,6 +43,8 @@ const IMAGE_STATES: readonly DialogState[] = STATES.slice( 0, 3 );
 const SPACING =
 	'.zenlightbox * { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important }';
 const TARGET = 44;
+/** The buttons of the pad with a mouse. With a finger they have the full size. */
+const PAD_TARGET = 32;
 const MIN_STAGE_HEIGHT = 120;
 
 const dialog = ( page: Page ) => page.locator( 'dialog.zenlightbox' );
@@ -167,16 +169,24 @@ async function expectTextInReach( page: Page ) {
 	}
 	await expect( block.locator( 'button' ) ).toBeFocused();
 	await isSeen( 'button' );
-	const press = async ( key: string ) => {
-		for ( let count = 0; count < 10; count++ ) {
-			await page.keyboard.press( key );
-		}
-	};
-	await press( 'ArrowDown' );
-	await isSeen( 'end' );
-	await press( 'ArrowUp' );
-	await isSeen( 'button' );
-	await isSeen( 'start' );
+	// WebKit is still on the way of one press when the next comes at once, and
+	// leaves that one out. So each waits for what it did, as a person does.
+	const pressUntil = ( key: string, ...names: ( 'button' | 'start' | 'end' )[] ) =>
+		expect
+			.poll(
+				async () => {
+					await page.keyboard.press( key );
+					const seen = await read();
+					return names.every( ( name ) => seen[ name ] );
+				},
+				{
+					message: `${ key } brings into sight: ${ names }`,
+					intervals: [ 100 ],
+				}
+			)
+			.toBe( true );
+	await pressUntil( 'ArrowDown', 'end' );
+	await pressUntil( 'ArrowUp', 'button', 'start' );
 }
 
 /** Every stop, reached with Tab, can be seen where its middle is. */
@@ -216,8 +226,10 @@ async function expectFocusInSight( page: Page ) {
 async function checkLayout( page: Page ) {
 	const boxes = await controlBoxes( page );
 	const small = boxes.filter(
-		( { isButton, width, height } ) =>
-			isButton && Math.min( width, height ) < TARGET - 0.01
+		( { name, isButton, width, height } ) =>
+			isButton &&
+			Math.min( width, height ) <
+				( name.startsWith( 'Move ' ) ? PAD_TARGET : TARGET ) - 0.01
 	);
 	expect( small, 'targets that are too small' ).toEqual( [] );
 	expectNoOverlap( boxes );
@@ -414,7 +426,7 @@ test.describe( 'the helpers see', () => {
 		expectNoOverlap( await controlBoxes( page ) );
 		await page.addStyleTag( {
 			content:
-				'.zenlightbox .zenlightbox-close { position: fixed; inset: 16px auto auto 80px }',
+				'.zenlightbox .zenlightbox-close { position: fixed; inset: 16px auto auto 20px }',
 		} );
 		const boxes = await controlBoxes( page );
 		expect( () => expectNoOverlap( boxes ) ).toThrow( 'Close' );
@@ -476,7 +488,8 @@ for ( const [ width, height ] of VIEWPORTS ) {
 		await checkLayout( page );
 		const toggle = tool( page, 'thumbnails' );
 		if ( height < 480 ) {
-			await toggle.click();
+			// Not a click: in WebKit the next Tab would go on from there.
+			await toggle.press( 'Enter' );
 			await expect( part( page, 'thumbnails' ) ).toBeVisible();
 			await expect(
 				current( page, '.zenlightbox-error-retry' )

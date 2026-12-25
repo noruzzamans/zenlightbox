@@ -2,6 +2,7 @@
 import type { Page } from '@playwright/test';
 import type {} from '../../src/global.js';
 import { expect, expectFailures, test } from './helpers/base.js';
+import { opened } from './helpers/layout.js';
 
 const CLIP = '/tests/fixtures/clip.webm';
 const IMAGE = '/tests/fixtures/grid-1.png';
@@ -16,8 +17,8 @@ interface Fields {
 }
 
 /** Opens two videos and an image, and writes the events to `log`. */
-const open = ( page: Page, fields: Fields = {} ) =>
-	page.evaluate(
+const open = async ( page: Page, fields: Fields = {} ) => {
+	const isOpen = await page.evaluate(
 		( [ given, clip, image, captions ] ) => {
 			const log: string[] = [];
 			const tracks = [
@@ -49,6 +50,9 @@ const open = ( page: Page, fields: Fields = {} ) =>
 		},
 		[ fields, CLIP, IMAGE, CAPTIONS ] as const
 	);
+	await opened( page );
+	return isOpen;
+};
 const log = ( page: Page ) =>
 	page.evaluate( () => ( window as unknown as { log: string[] } ).log );
 const call = ( page: Page, name: 'goTo' | 'close', index = 0 ) =>
