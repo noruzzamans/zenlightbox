@@ -868,7 +868,7 @@ zenlightbox/
 │   ├── zoom/
 │   │   ├── math.ts                    Zoom and pan arithmetic
 │   │   ├── controller.ts              The library's own ZoomController
-│   │   └── pinch.ts                   Touch gestures, only on route B
+│   │   └── pinch.ts                   Touch gestures
 │   ├── embed/
 │   │   └── parse.ts                   parseVideoUrl, player addresses, host list
 │   ├── modules/                       index.ts and one file per module
@@ -1092,7 +1092,7 @@ What it sets (#1562 checks each against the documentation of the engine or its r
 | `wrapperClass`, `slideClass` | `zenlightbox-track`, `zenlightbox-slide` | The library's own elements are used |
 | `containerModifierClass` and the state classes of slides | prefix `zenlightbox-engine-` | No `swiper-…` class gets into the dialog, so a stylesheet of the page for its sliders does not apply there |
 | `noSwipingClass` | `zenlightbox-no-drag` | A drag that starts on an element with this class does not move the track |
-| `zoom` | off; on route A see [Zoom controller](#zoom-controller) | |
+| `zoom` | off | The library has its own zoom, see [Zoom controller](#zoom-controller) |
 | Navigation, pagination, scrollbar, virtual slides, autoplay, thumbs, mousewheel, hash and history | not set | The library draws its own controls, and no slide is ever built from a string |
 
 | Its event | Becomes |
@@ -1108,7 +1108,7 @@ What it sets (#1562 checks each against the documentation of the engine or its r
 - It leaves a `pointercancel` alone outside Safari. The engine ends the drag then.
 - Known limit: a drag that begins on a button with focus moves nothing until the pointer has left that button. The slider does this for every element it counts as a control.
 - A new list goes through `update( { slides } )`, which destroys the slider and creates it again at the index.
-- `capabilities`: `loop`, `rtl` and `mouseDrag` are true. `touchZoom` is false, and true on route A.
+- `capabilities`: `loop`, `rtl` and `mouseDrag` are true. `touchZoom` is false.
 - The direction is read from the stage at mount, so `dir` is on the dialog before. A change of direction needs a new open.
 - Classes that start with `zenlightbox-engine-` and the attribute `data-swiper-slide-index`, whose name cannot be changed, are private to the engine. No style rule and no test selects them.
 
@@ -1144,12 +1144,9 @@ interface ZoomController {
 - The library's own controller writes `--zenlightbox-zoom-scale`, `--zenlightbox-zoom-x` and `--zenlightbox-zoom-y`; the stylesheet turns them into one `transform`.
 - While the ratio is above 1 the track does not follow a drag. The zoom resets on `change`, when the slide changes size, and at close.
 
-Touch (pinch, one-finger pan, double tap) has two possible routes. The phone check of #1551 chooses one, and the issues of the other are closed as not planned:
+Touch (pinch, one-finger pan, double tap) is the library's own work, route B of the two that #1551 compared: #1579, #1580 and #1581 build it in `src/zoom/pinch.ts`, on the library's own controller. A pan that begins at the edge of the image hands the finger over to the track. The zoom of the engine, route A, stays off. [Phone check of touch zoom](#phone-check-of-touch-zoom) has the reason.
 
-- **Route A**, #1578: the engine's own zoom. It returns a controller from `createZoom()` and reports `touchZoom: true`. The three zoom properties are not written while that controller is in use.
-- **Route B**, #1579, #1580, #1581: the library's own gestures in `src/zoom/pinch.ts`, on its own controller. A pan that reaches the edge of the image hands the finger over to the track.
-
-The public interface is the same on both. `zoomDoubleTap` is the only public name this step adds.
+`zoomDoubleTap` is the only public name this step adds.
 
 ## Elements and styles
 
@@ -1530,7 +1527,7 @@ The frame has a `title`, a fixed `allow` list (`autoplay; encrypted-media; pictu
 | `MAX_VIDEO_SOURCES` | 8 | Files of one video item |
 | `MAX_VIDEO_TRACKS` | 16 | Tracks of one video item |
 
-The constants of the touch gestures come with the route that #1551 chooses.
+The constants of the touch gestures come with #1579.
 
 #### Forbidden code
 
@@ -1725,9 +1722,44 @@ The icons are drawn for this project.
 | 2026-12-25 | A video leaves the place of the arrows free on a stage of 600 pixels or more, and has the full width below that. A player keeps that place free at every width | On a phone it would be 270 pixels wide. The arrows lie over the middle of its sides there, and the controls of the browser at the lower edge stay free | The place of the arrows free at every width, as the issue has it | Decided |
 | 2026-12-25 | Both providers ship without `sandbox` for now | `demo/embed-check.html` compares a frame with and without it. No browser was checked yet: Chromium, Firefox and WebKit are all open, for both providers | The tokens without a check | Open |
 | 2026-12-25 | A new list ends a player, also when its video is in the new list | The item gets another slide, and a frame that moves in the page loads again | Keeping it, which would ask the video host again without a press | Decided |
+| 2026-12-25 | Touch zoom takes route B, the library's own gestures | With the engine's zoom, a drag at the edge of a zoomed image that does not begin outward never brought the next item, in three browser engines. No parameter changed it in Chrome | Route A, the zoom of the engine | Decided |
 
 An issue that settles an open entry adds a new line with its date and leaves the old one in place.
 
 ## Phone check of touch zoom
 
-Not run yet.
+**The route is B:** the library's own gestures. The issues of the way not taken are #1578.
+
+**No phone was used.** The three desk checks decided before the phones did. #1551 takes route B when one part of G11 fails in one desktop browser and no parameter of the engine's zoom module fixes it, and that happened.
+
+### Desk checks
+
+Run on 2026-12-25 with `demo/zoom-check.html`, Swiper 14.5.0, the adapter set-up and a window of 1280 by 900 pixels. A script moved the mouse, one move every 16 ms; no hand did. The WebKit is the build that comes with Playwright. It is not Safari, and Safari was not run.
+
+| Browser | G9: zoom at a cell, then drag | G10: 2, 3, 2 | G11: four directions | G11: offset buttons | G11: next item at the edge |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Chrome 159.0.8154.113 | Passed, 15 of 15: drift 0 cells, no jump | Passed | Passed | Passed | **Failed** |
+| Firefox 159.0, from Playwright | Passed, 15 of 15: drift 0 cells, no jump | Passed | Passed | Passed | **Failed** |
+| WebKit 27.2, from Playwright | Passed, 15 of 15: drift 0 cells, no jump | Passed | Passed | Passed | **Failed** |
+
+The drag of G9 began 500 ms after the click. A drag that began while the zoom still ran, in its 300 ms, slid by up to 0.71 cells in Chrome and Firefox; WebKit was not measured for this. In Chrome at 1600 by 700 pixels the cell of G9 drifted by up to 0.62 cells, because the image was held at its bounds, and two quick flicks at the edge did not bring the next item.
+
+The last column in numbers, the same in each of the three browsers. The image was zoomed and lay at its left or right edge, and the drag went outward:
+
+| First movement of the drag | The next item came |
+| :--- | :--- |
+| 1 pixel outward or more | 24 of 24 |
+| 1 pixel up, 3 pixels up, or 1 pixel back | 0 of 18 |
+
+### Why this decides
+
+- A hand rarely begins a drag exactly outward. The zoom module looks at the direction once, at the first movement, and then keeps the drag for the image until the release.
+- `maxRatio: 8`, `limitToOriginalSize: true` and `toggle: false` changed nothing in Chrome: 0 of 12 with each. They were not tried in the other two.
+- The library's own way decides after the first 5 pixels. A trial in Chrome that kept the first 4 pixels of each drag from the engine brought the next item 24 of 24 times, also after a first movement up or back.
+- Route A has a second cost. `zoom.in()` ignores an offset that was written from outside, so the library would have to write the offset again after each step, and no documentation of the engine covers that.
+
+### Not run
+
+- G1 to G8, the gestures, on any phone: the iPhone in Safari and in Chrome and both Android phones of the smallest set have no row, and neither has any other device. They no longer decide, because one failed desk check is enough for route B. Nothing here says how the engine's pinch feels on a phone.
+- G9 to G11 in the stock set-up and in Safari.
+- The library's own gestures on a phone. Their checks are in `docs/manual-checks.md` and are open until somebody has done them.
