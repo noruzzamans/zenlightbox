@@ -1154,6 +1154,7 @@ Touch (pinch, one-finger pan, double tap) is the library's own work, route B of 
 - The track gets its drag back when the image is fitted and the last of the two fingers is up.
 - One finger, a mouse or a pen moves a zoomed image. After 5 pixels it is decided once whether the gesture is a pan or belongs to the track: to the track when it goes more sideways than up or down and the image is at that edge. With a single item it is always a pan.
 - For the track the module calls `setDragEnabled( true )` in the middle of the press. When no `change` follows the `dragend` in the same task, it takes the drag back in a microtask.
+- Two quick taps of a finger on the image toggle the zoom around the second one. The pair is decided from time stamps when the second tap ends, so no timer runs and a single tap waits for nothing. On a zoomed image a tap may move less than 5 pixels, because it is a pan from there on.
 - After a pinch the finger that stays moves the image, with no second decision.
 - A quick release makes the image glide, up to its bounds, the next press, the wheel, a change of item or the close. Never under reduced motion.
 
@@ -1535,14 +1536,16 @@ The frame has a `title`, a fixed `allow` list (`autoplay; encrypted-media; pictu
 | `WHEEL_ZOOM_RATE` | 0.002 | Wheel |
 | `PINCH_ZOOM_RATE` | 0.01 | Trackpad pinch |
 | `PINCH_MIN_DISTANCE` | 10 | Two fingers that land closer than this start no pinch, in CSS pixels |
+| `TAP_MAX_MS` | 300 | A finger that is longer on the image is no tap, in ms |
+| `TAP_SLOP` | 10 | Nor is one that moves this far, in CSS pixels |
+| `DOUBLE_TAP_MS` | 300 | Longest time from the end of one tap to the start of the next, in ms |
+| `DOUBLE_TAP_DISTANCE` | 30 | Longest way between the two, in CSS pixels |
 | `PAN_SLOP` | 5 | Way of a pointer on a zoomed image after which it is no press any more, in CSS pixels |
 | `GLIDE_MIN_SPEED` | 0.3 | A slower pan does not glide, in CSS pixels per ms |
 | `GLIDE_FRICTION` | 0.95 | What is left of the speed of a glide after each sixtieth of a second |
 | `ZOOM_SETTLE_DELAY` | 150 | End of a wheel or trackpad gesture, in ms |
 | `MAX_VIDEO_SOURCES` | 8 | Files of one video item |
 | `MAX_VIDEO_TRACKS` | 16 | Tracks of one video item |
-
-The other constants of the touch gestures come with #1581.
 
 #### Forbidden code
 
