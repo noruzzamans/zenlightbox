@@ -1,5 +1,6 @@
 import type { EngineFactory, StageEngine } from '../engines/engine.js';
 import { createElement, setAttr } from './dom.js';
+import { prefersReducedMotion } from './preferences.js';
 import { report } from './report.js';
 import type { ChangeCause } from './types.js';
 
@@ -69,14 +70,9 @@ export function changeDirection(
 	return step > 0 !== isRound ? 'forward' : 'backward';
 }
 
-/** Whether the visitor asked for less motion. */
-export const isMotionReduced = () =>
-	typeof matchMedia === 'function' &&
-	matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
-
 /** The length of a move, or 0 for a visitor who asked for less motion. */
 export const moveDuration = ( duration: number ) =>
-	isMotionReduced() ? 0 : duration;
+	prefersReducedMotion() ? 0 : duration;
 
 /**
  * Builds the stage with one empty slide for each item, and speaks with the

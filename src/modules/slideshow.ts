@@ -3,7 +3,7 @@ import { MIN_SLIDESHOW_INTERVAL } from '../core/constants.js';
 import { focusedElement, hasKeyboardFocus } from '../core/focus.js';
 import { drawIcon, type Icons } from '../core/icons.js';
 import type { ZenLightboxModule } from '../core/module.js';
-import { isMotionReduced } from '../core/stage.js';
+import { mediaMatches, prefersReducedMotion } from '../core/preferences.js';
 
 /** Why the time of an item does not run, while the slideshow plays on. */
 type Hold = 'pointer' | 'drag' | 'zoom' | 'video';
@@ -36,9 +36,7 @@ function isTaken( event: KeyboardEvent ) {
 
 /** Whether a mouse is over an element. A tap leaves `:hover` behind. */
 const isHovered = ( element: Element ) =>
-	typeof matchMedia === 'function' &&
-	matchMedia( '(hover: hover)' ).matches &&
-	element.matches( ':hover' );
+	mediaMatches( '(hover: hover)' ) && element.matches( ':hover' );
 
 /**
  * A button that shows one item after the other. Nothing moves before the visitor
@@ -211,7 +209,7 @@ export const slideshow: ZenLightboxModule = Object.freeze( {
 			if (
 				options.slideshowAutoStart &&
 				! isAtEnd() &&
-				! isMotionReduced()
+				! prefersReducedMotion()
 			) {
 				toggle( true );
 			}
