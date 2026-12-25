@@ -43,6 +43,7 @@ const STYLES = {
 	tokens: 'src/styles/tokens.css',
 	core: 'src/styles/core.css',
 	zoom: 'src/styles/zoom.css',
+	video: 'src/styles/video.css',
 };
 
 /** @type {import('esbuild').BuildOptions} */
