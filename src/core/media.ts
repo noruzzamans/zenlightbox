@@ -8,14 +8,33 @@ import type {
 	ZenLightboxOptions,
 } from './types.js';
 
+type Item = Readonly< ZenLightboxItem >;
+
+/** What `ready` may reject with. Anything else counts as `network`. */
+const REASONS: readonly unknown[] = [
+	'invalid',
+	'unsupported',
+	'network',
+	'timeout',
+] satisfies ErrorReason[];
+
+/** Shows the items of one type. */
+export interface ItemRenderer {
+	render( item: Item, holder: HTMLElement ): RenderedItem;
+}
+
 /** What a renderer has put into a holder. */
 export interface RenderedItem {
 	readonly element: HTMLElement;
 	/**
 	 * Resolves when the item can be shown and rejects with an ErrorReason when
-	 * it cannot. Never ends after destroy().
+	 * it cannot. Its answer after destroy() is not heard.
 	 */
 	readonly ready: Promise< void >;
+	/** The item became the current one. */
+	activate?(): void;
+	/** It is no longer the current one. */
+	deactivate?(): void;
 	destroy(): void;
 }
 
@@ -135,11 +154,11 @@ export function windowIndexes(
 	return [ ...found ];
 }
 
-type Item = Readonly< ZenLightboxItem >;
-
 export interface MediaOptions {
 	readonly preload: number;
 	readonly loop: boolean;
+	/** Aborts at the end of the open. */
+	readonly signal: AbortSignal;
 	/** Longest wait for an item, in ms. */
 	readonly timeout: number;
 	readonly texts: Readonly< Record< 'loading' | 'error' | 'retry', string > >;
@@ -209,6 +228,7 @@ function buildError( text: string ) {
 export function createMedia( {
 	preload,
 	loop,
+	signal,
 	timeout,
 	texts,
 	render,
@@ -220,6 +240,8 @@ export function createMedia( {
 	const shown = new Map< number, Shown >();
 	let items: readonly Item[] = [];
 	let index = 0;
+	/** The one that was told that it is the current item. */
+	let active: Shown | undefined;
 
 	const wanted = () => windowIndexes( index, items.length, preload, loop );
 
@@ -260,6 +282,7 @@ export function createMedia( {
 		if ( isShown( entry ) ) {
 			remove( entry );
 			mount( entry.index );
+			activate();
 		}
 	}
 
@@ -274,7 +297,9 @@ export function createMedia( {
 			const button = createElement( 'button', 'zenlightbox-error-retry' );
 			setAttr( button, 'type', 'button' );
 			setText( button, texts.retry );
-			button.addEventListener( 'click', () => retry( entry ) );
+			button.addEventListener( 'click', () => retry( entry ), {
+				signal,
+			} );
 			block.append( button );
 		}
 		notify( entry, block );
@@ -307,6 +332,9 @@ export function createMedia( {
 		// A refused item has an empty address, whatever its type.
 		const isInvalid = 'src' in item && item.src === '';
 		const rendered = isInvalid ? null : render( item, getHolder( at ) );
+		if ( rendered && ! getHolder( at ).contains( rendered.element ) ) {
+			getHolder( at ).append( rendered.element );
+		}
 		const entry: Shown = {
 			index: at,
 			item,
@@ -337,7 +365,8 @@ export function createMedia( {
 		];
 		rendered.ready.then(
 			() => end( entry ),
-			( reason ) => end( entry, reason )
+			( reason ) =>
+				end( entry, REASONS.includes( reason ) ? reason : 'network' )
 		);
 	}
 
@@ -348,6 +377,22 @@ export function createMedia( {
 			}
 			if ( shown.get( index )!.state === 'loading' ) {
 				return;
+			}
+		}
+	}
+
+	/** Tells the items when another one is the current one. */
+	function activate() {
+		const entry = shown.get( index );
+		if ( entry !== active ) {
+			const before = active;
+			active = entry;
+			// What failed was taken away already.
+			if ( before && isShown( before ) && before.state !== 'failed' ) {
+				before.rendered?.deactivate?.();
+			}
+			if ( entry?.state !== 'failed' ) {
+				entry?.rendered?.activate?.();
 			}
 		}
 	}
@@ -376,6 +421,7 @@ export function createMedia( {
 			// not ask for every image on the way.
 			drop( ( { state } ) => state === 'loading' );
 			fill();
+			activate();
 		},
 
 		/** The move is over. */
@@ -414,12 +460,22 @@ export function createMedia( {
 				}
 			}
 			fill();
+			activate();
+		},
+
+		/** The element of an item, or null while its holder is empty. */
+		getElement( at: number ) {
+			const entry = shown.get( at );
+			return entry?.state === 'failed'
+				? null
+				: entry?.rendered?.element ?? null;
 		},
 
 		/** Takes every item away. */
 		clear() {
 			shown.forEach( remove );
 			shown.clear();
+			active = undefined;
 		},
 	};
 }
