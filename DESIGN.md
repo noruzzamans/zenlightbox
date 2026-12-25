@@ -1,0 +1,1509 @@
+# ZenLightbox design record
+
+This file says what ZenLightbox is, which names it has, how its parts fit together and which rules every change keeps. It is written for people who work on the library. The guide for people who use it is a separate file, `README.md`.
+
+Contents:
+
+1. [Purpose and status](#purpose-and-status)
+2. [Scope of version 1](#scope-of-version-1)
+3. [Public interface](#public-interface)
+4. [Package and tools](#package-and-tools)
+5. [Engine contract](#engine-contract)
+6. [Elements and styles](#elements-and-styles)
+7. [Rules](#rules)
+8. [Naming](#naming)
+9. [Licence and independence](#licence-and-independence)
+10. [Decision log](#decision-log)
+11. [Phone check of touch zoom](#phone-check-of-touch-zoom)
+
+## Purpose and status
+
+ZenLightbox opens images, videos and elements of a page in a large view on top of that page. It is a library in TypeScript, built on the browser's own modal `<dialog>`, and it is used in two forms: as ES modules, or as one classic script with a global.
+
+The library stands alone:
+
+- It reads nothing outside its own folder, `zenlightbox/`.
+- It imports nothing from the plugin whose repository it lives in, from WordPress or from a block.
+- It has no runtime dependency. The slide engine it needs in version 1 is handed over by the caller.
+
+Status: design. No code exists yet. The record was started on 2026-12-25, before the first line of code.
+
+How to read and change this record:
+
+- A number such as #1557 is an issue of the project's tracker. In a table, the column "Added by" names the issue whose pull request adds the name.
+- A name becomes binding when the issue that adds it merges. A pull request that adds, changes or removes a public name changes this file in the same pull request.
+- Every choice between two ways gets a dated entry in the [decision log](#decision-log). An entry marked "open" describes the plan, not a settled answer.
+- "Public" means that a page author or an npm user may rely on it. "Internal" means that only code inside the package uses it; it is not exported.
+
+## Scope of version 1
+
+### Basics
+
+| ID | What version 1 does | Delivered by |
+| :--- | :--- | :--- |
+| A1 | A page opens the lightbox from links in a container or from a list in code, at any item, and is told when it closes | |
+| A2 | Links that are added later, or copied by a looping slider, work without a refresh call, and no image appears twice | |
+| A3 | A listener can stop the lightbox before it opens | |
+| A4 | An image fits the screen with a margin and is fitted again after a resize or a rotation | |
+| A5 | The visitor moves with two buttons and the arrow keys and leaves with Escape; the gallery wraps around by default | |
+| A6 | The visitor moves between items with a swipe or a mouse drag | |
+| A7 | A counter shows the position | |
+| A8 | A button enters fullscreen; it is absent where the browser has none, and closing leaves fullscreen | |
+| A9 | A close button is always there; a click on the empty stage closes too, unless that is switched off | |
+| A10 | Only the current item and its neighbours are loaded, or the current one alone | |
+| A11 | A slow item shows an indicator; an item that fails shows a translated message | |
+| A12 | The type of an item is found without a request and without storage | |
+| A13 | The page behind does not scroll, jump or shift | |
+| A14 | Focus moves into the lightbox and back to the element that opened it | |
+| A15 | Video files, YouTube, Vimeo and elements built by the caller are items; a player starts after a press and stops on a change of item | |
+| A16 | The library is one script and one stylesheet of known size, loaded only by pages that use a lightbox | |
+
+### Features
+
+| ID | What version 1 does | Delivered by |
+| :--- | :--- | :--- |
+| B1 | Captions come from an attribute or from code, and their text can be selected | |
+| B2 | A row of thumbnails follows the item, marks videos and can be shown and hidden | |
+| B3 | An image is zoomed with buttons, a click, the wheel, keys and fingers, and is moved while zoomed; the zoom stops where the file has no more detail | #1575; touch: |
+| B4 | A slideshow with a play and pause button, an interval and Space as its key | |
+| B5 | A page adds its own buttons to the toolbar | |
+| B6 | The built-in buttons can get another icon, another text, another order, or be left out | |
+| B7 | State classes let a page animate the first load of an item and a change of item | |
+| B8 | The controls fade when nothing happens; the caption stays | |
+| B9 | A listener is told about every change of item | |
+
+### Accessibility, safety and robustness
+
+| ID | What version 1 does | Delivered by |
+| :--- | :--- | :--- |
+| C1 | The lightbox is a native modal dialog with a name, and its controls are real buttons with names | |
+| C2 | Focus stays inside, the page behind is inert, and focus returns to the opener or to a fallback | |
+| C3 | A screen reader hears one polite sentence per change | |
+| C4 | Everything works from the keyboard, every gesture has a button, and targets are large enough | |
+| C5 | Reduced motion, forced colours, text at 200 % and a screen 320 pixels wide are supported | |
+| C6 | All text comes from labels, and right-to-left pages work | |
+| C7 | Every string is written as text; nothing is parsed as markup | |
+| C8 | One validator checks every media address; attributes can only give `http:` and `https:` | |
+| C9 | A YouTube or Vimeo player is built from a checked ID on a fixed host, and nothing is requested before the press | |
+| C10 | The library runs under a strict content security policy with Trusted Types, and has no storage, no telemetry and no request of its own | |
+| C11 | Options are read by known keys, numbers are bounded, lists are capped, loads time out, and one broken gallery does not break another | |
+| C12 | `destroy()` leaves nothing behind, and several galleries live on one page | |
+| C13 | `srcset`, `sizes`, `width` and `height` are accepted, and each address in them is checked | |
+
+### After version 1
+
+These wait. Their names are listed under [Names held for later versions](#names-held-for-later-versions).
+
+| What waits |
+| :--- |
+| Checking, packing and publishing the package on npm, and a procedure for moving it to its own repository |
+| Closing with a swipe down |
+| Opening from, and closing to, the place of the image on the page |
+| The open item in the page address |
+| A checked link helper, a download button and a share button |
+| Bold, italic and links in captions |
+| A progress line for the slideshow |
+| A position option for the caption and for the thumbnail row |
+| Rotate and flip |
+| A sharper file when an image is zoomed in |
+| An example of loading the library on first use |
+| A built-in stage engine, so that no slide engine has to be handed over |
+
+Not planned at all: an item type for an arbitrary frame, for a markup string or for a fetched page; options in attributes; a CommonJS build.
+
+## Public interface
+
+### Functions and exports
+
+```ts
+function createLightbox( options?: ZenLightboxOptions ): ZenLightboxInstance;
+function bindGallery( root: HTMLElement, options?: BindOptions ): GalleryBinding;
+function isSupported(): boolean;
+function parseVideoUrl( value: unknown ): ParsedVideo | null;
+function createSvg( viewBox: string, paths: readonly string[] ): SVGSVGElement;
+const version: string;
+```
+
+| Name | What it does |
+| :--- | :--- |
+| `createLightbox` | Returns an instance. It never throws for bad input, builds no element and adds no listener until `open()` |
+| `bindGallery` | Opens a lightbox from the links in one container, see [Opening from links](#opening-from-links) |
+| `isSupported` | True when `HTMLDialogElement.prototype.showModal` is a function. False, without an error, where there is no DOM |
+| `parseVideoUrl` | Says which YouTube or Vimeo video an address names, or null. Never throws |
+| `createSvg` | Builds an `<svg>` from a view box and path data, for the caller's own icons. Never throws |
+| `version` | The version of the package |
+
+What each import path gives:
+
+| Import path | Exports |
+| :--- | :--- |
+| `zenlightbox` | The six names above and the public types |
+| `zenlightbox/engines/swiper` | `swiperEngine` |
+| `zenlightbox/modules` | Every module by name, and `allModules` |
+| `zenlightbox/modules/<name>` | The one module of that name |
+| `zenlightbox/style.css` | All styles |
+| `zenlightbox/styles/<name>.css` | One stylesheet: `tokens`, `core`, `caption`, `counter`, `thumbnails`, `zoom`, `slideshow` or `video` |
+
+The classic script defines one global, `ZenLightbox`, with the same names:
+
+```ts
+window.ZenLightbox = {
+  createLightbox,
+  bindGallery,
+  isSupported,
+  parseVideoUrl,
+  createSvg,
+  version,
+  swiperEngine,
+  modules,      // { counter, caption, fullscreen, thumbnails, zoom, slideshow, idle, video, embed }
+  allModules,   // the same modules as a frozen array, in set-up order
+};
+```
+
+- The global and `ZenLightbox.modules` are frozen. Loading the file twice keeps the first object and does not throw.
+- In this build `modules` defaults to `allModules` and `engine` defaults to `swiperEngine()`. Each default applies only when the caller's options have no own key of that name, so `modules: []` gives the bare core. The module build has neither default.
+- No other global is defined. One is read: `globalThis.Swiper`, see [The Swiper engine](#the-swiper-engine).
+
+### Three ways to call it
+
+1. **Links in the page.** The links carry `data-zenlightbox`, or one container carries it around plain links, and the page calls `bindGallery( root )` once.
+2. **Links made or changed at run time.** The same single call. The links are read when a click happens, so links that were added, moved or copied later just work. A page whose links use other attribute names passes `selector` and `getItem`.
+3. **A list in code.** `createLightbox( { items, engine } )`, then `open( index, { opener } )`.
+
+### Items
+
+An item is a plain object. The library copies the fields it knows into a new frozen object and keeps no reference to the caller's object. `element`, an element given as `caption`, and `opener` are the exceptions: they are elements and are kept by reference.
+
+```ts
+type ItemType = 'image' | 'video' | 'youtube' | 'vimeo' | 'element';
+
+interface ItemBase {
+  type?: ItemType;
+  alt?: string;
+  caption?: string | HTMLElement;
+  thumb?: string;
+  width?: number;
+  height?: number;
+  opener?: HTMLElement;
+}
+
+interface ImageItem extends ItemBase {
+  type?: 'image';
+  src: string;
+  srcset?: string;
+  sizes?: string;
+}
+
+interface VideoItem extends ItemBase {
+  type: 'video';
+  src?: string;
+  sources?: { src: string; type?: string }[];
+  poster?: string;
+  tracks?: VideoTrack[];
+}
+
+interface VideoTrack {
+  src: string;
+  kind?: 'captions' | 'subtitles' | 'descriptions' | 'chapters';
+  srclang?: string;
+  label?: string;
+  default?: boolean;
+}
+
+interface YouTubeItem extends ItemBase {
+  type: 'youtube';
+  src?: string;
+  videoId?: string;
+  poster?: string;
+  start?: number;
+}
+
+interface VimeoItem extends ItemBase {
+  type: 'vimeo';
+  src?: string;
+  videoId?: string;
+  videoHash?: string;
+  poster?: string;
+}
+
+interface ElementItem extends ItemBase {
+  type: 'element';
+  element: HTMLElement;
+}
+
+type ZenLightboxItem = ImageItem | VideoItem | YouTubeItem | VimeoItem | ElementItem;
+```
+
+| Field | Item types | Meaning and check | From an attribute |
+| :--- | :--- | :--- | :--- |
+| `type` | all | One of the five names. Found by the library when missing | yes, but never `element` |
+| `src` | image, video, youtube, vimeo | The address of the file, or of the video's page on an allowed host | yes |
+| `srcset` | image | Candidate files. One bad part drops the list, and `src` is used alone | yes |
+| `sizes` | image | At most 500 characters. Used only with `srcset`, and passed as given | yes |
+| `alt` | all | Text alternative of an image; the name of a player ("Play video: {text}"). Cut to 1,000 characters | yes |
+| `caption` | all | Text, cut to 5,000 characters, or an element the caller built | text only |
+| `thumb` | all | Small image for the thumbnail row | yes |
+| `width`, `height` | all | Pixels of the largest file, 1 to 100000, rounded | yes |
+| `opener` | all | The element on the page that stands for this item | set by `bindGallery` |
+| `poster` | video, youtube, vimeo | Still image the site supplies. The library never asks a video host for one | yes |
+| `sources` | video | Up to 8 files in different formats. A `type` has at most 100 characters | no |
+| `tracks` | video | Up to 16 text tracks on the page's own origin. `kind` defaults to `captions`, `srclang` matches `^[A-Za-z0-9-]{1,35}$`, `label` has at most 300 characters | no |
+| `videoId` | youtube, vimeo | The ID of the video. When it is given, `src` is not used | no |
+| `videoHash` | vimeo | The hash of an unlisted video | no |
+| `start` | youtube | Whole seconds, 0 to 86400 | no |
+| `element` | element | The caller's element, kept as it is | no |
+
+The type is found in this order, with no request and no storage:
+
+1. The item's own `type`, when it is one of the five.
+2. `element`, when the field `element` holds an `HTMLElement`.
+3. `youtube` or `vimeo`, when `parseVideoUrl( src )` gives an answer.
+4. `video`, when the path of `src` ends in `.mp4`, `.m4v`, `.webm`, `.ogv`, `.ogg` or `.mov`, in any letter case.
+5. `image`.
+
+An item that fails a check stays in the list at its index and shows the error state, so one bad item never moves the others. The reason is `invalid`, or `unsupported` when no module that is set up can show the type.
+
+An `element` item is moved into the dialog while it is mounted and taken out again unchanged. If it was in the page before, it is not put back there. The same element twice in one list makes the second item `invalid`.
+
+### Options
+
+Options are one flat object. Only the keys below are read. An unknown key is dropped; a value of the wrong type or outside its range gives the default; values are never converted. One `console.warn` per call names what was dropped.
+
+Options of the core:
+
+| Option | Type | Default | Range and notes |
+| :--- | :--- | :--- | :--- |
+| `items` | `ZenLightboxItem[]` | `[]` | At most 2,000; the rest is dropped with a warning |
+| `engine` | `EngineFactory` | none; classic script: `swiperEngine()` | Code only. Without one, `open()` returns false |
+| `modules` | `ZenLightboxModule[]` | `[]`; classic script: `allModules` | An entry that is not a module is dropped with a warning. Of two with one `name`, the first wins |
+| `labels` | `Partial<ZenLightboxLabels>` | `{}` | See [Labels](#labels) |
+| `lang` | `string` | `''` | At most 35 characters. Empty: taken from the page |
+| `dir` | `'auto' \| 'ltr' \| 'rtl'` | `'auto'` | `auto`: taken from the page |
+| `on` | `Partial<{ [K in keyof ZenLightboxEventMap]: ( event: ZenLightboxEvent<K> ) => void }>` | `{}` | The same as calling `on()` for each entry |
+| `closeOnBackdrop` | `boolean` | `true` | A click on the empty stage closes |
+| `returnFocus` | `'opener' \| 'current'` | `'opener'` | Where focus goes on close, see [Focus](#focus) |
+| `focusFallback` | `HTMLElement \| null` | `null` | Gets focus when the chosen element is gone or cannot take it |
+| `scrollLock` | `'contain' \| 'root'` | `'contain'` | `contain` writes nothing outside the dialog. `root` is a switch for a site where that is not enough |
+| `className` | `string` | `''` | Extra class tokens on the dialog, at most 500 characters. Each token matches `^[A-Za-z_][A-Za-z0-9_-]*$`; others are dropped |
+| `slideDuration` | `number` (ms) | `300` | 0 to 2000. Counts as 0 under reduced motion |
+| `preload` | `number` | `1` | Whole number, 0 to 2: neighbours loaded on each side. 0 loads the current item only |
+| `referrerPolicy` | `'strict-origin-when-cross-origin' \| 'no-referrer'` | `'strict-origin-when-cross-origin'` | Covers images, thumbnails and the poster image of a player. HTML has no such attribute for `video`, `source` or `track`, so a video file, its poster and its tracks are not covered. A player frame always uses the default value |
+| `loadTimeout` | `number` (ms) | `20000` | 1000 to 120000. After it the item shows the error state |
+| `allowLocalSources` | `boolean` | `false` | Code only. Also accepts `blob:` addresses, and `data:` images of five types. Never applies to an attribute |
+| `loop` | `boolean` | `true` | Wraps around at both ends |
+| `toolbar` | `Array<string \| ToolbarButton>` | `[ 'zoom-out', 'zoom-in', 'slideshow', 'thumbnails', 'fullscreen' ]` | Which buttons are shown, in this order, see [Toolbar](#toolbar) |
+| `icons` | `Partial<Record<IconName, SVGElement \| ( () => SVGElement )>>` | `{}` | Code only. Replaces built-in icons, see [Icons](#icons) |
+| `shortcuts` | `boolean` | `true` | The single-character keys `+`, `=`, `-`, `0` and Space. The arrow keys, Home, End, Escape and Tab always work |
+
+Options of the modules. A key is known only while its module is registered; the key with the module's name turns it on:
+
+| Option | Module | Type | Default | Range and notes |
+| :--- | :--- | :--- | :--- | :--- |
+| `counter` | `counter` | `boolean` | `true` | Visible counter |
+| `caption` | `caption` | `boolean` | `true` | Caption region |
+| `fullscreen` | `fullscreen` | `boolean` | `true` | Fullscreen button; absent where `document.fullscreenEnabled` is not true |
+| `thumbnails` | `thumbnails` | `boolean` | `false` | Thumbnail row |
+| `thumbnailsOpen` | `thumbnails` | `boolean` | `true` | Whether the row is shown at open. On a viewport lower than 480 CSS pixels it always starts hidden |
+| `zoom` | `zoom` | `boolean` | `true` | Zoom of image items |
+| `zoomStep` | `zoom` | `number` | `0.5` | 0.1 to 2: ratio added or removed per button or key press |
+| `zoomMax` | `zoom` | `number` | `4` | 1 to 8: highest ratio. The limit of one item can be lower |
+| `zoomClick` | `zoom` | `boolean` | `true` | A mouse or pen click on the image switches between fitted and zoomed |
+| `zoomWheel` | `zoom` | `boolean` | `true` | A plain wheel zooms. A trackpad pinch zooms whenever `zoom` is on |
+| `zoomDoubleTap` | `zoom` | `boolean` | `true` | A double tap switches between fitted and zoomed |
+| `slideshow` | `slideshow` | `boolean` | `false` | Play and pause button |
+| `slideshowInterval` | `slideshow` | `number` (ms) | `4000` | 1000 to 60000 |
+| `slideshowAutoStart` | `slideshow` | `boolean` | `false` | Starts at open; never under reduced motion and never with one item |
+| `idle` | `idle` | `boolean` | `false` | Fades the controls when nothing happens |
+| `idleDelay` | `idle` | `number` (ms) | `3000` | 1000 to 60000 |
+| `video` | `video` | `boolean` | `true` | Video file items |
+| `embed` | `embed` | `boolean` | `true` | YouTube and Vimeo items |
+
+### Instance
+
+```ts
+interface ZenLightboxInstance {
+  readonly index: number;
+  readonly items: readonly ZenLightboxItem[];
+  readonly isOpen: boolean;
+
+  open( index?: number, options?: { opener?: HTMLElement | null } ): boolean;
+  close(): boolean;
+  goTo( index: number, options?: { animate?: boolean } ): boolean;
+  next(): boolean;
+  prev(): boolean;
+  setItems( items: ZenLightboxItem[] ): void;
+  update(): void;
+  destroy(): void;
+
+  on<K extends keyof ZenLightboxEventMap>( type: K, handler: ( event: ZenLightboxEvent<K> ) => void ): () => void;
+  off<K extends keyof ZenLightboxEventMap>( type: K, handler: ( event: ZenLightboxEvent<K> ) => void ): void;
+
+  zoomIn(): boolean;
+  zoomOut(): boolean;
+  zoomTo( ratio: number, point?: { x: number; y: number } ): boolean;
+  zoomReset(): boolean;
+  toggleFullscreen( force?: boolean ): boolean;
+  toggleSlideshow( force?: boolean ): boolean;
+  toggleThumbnails( force?: boolean ): boolean;
+}
+```
+
+Every method is safe in any order and in any state, also twice and after `destroy()`. A method that returns a boolean returns false when it could not act. None throws.
+
+Properties:
+
+| Property | Meaning |
+| :--- | :--- |
+| `index` | The current index; while closed, the one shown last; 0 before the first open |
+| `items` | The list as the library keeps it: frozen copies |
+| `isOpen` | Whether the lightbox is open |
+
+Methods:
+
+| Method | What it does |
+| :--- | :--- |
+| `open( index = 0, { opener } )` | Opens at `index`, clamped to the list, and returns true. Returns false when a `beforeopen` listener cancelled, when there is no item, no engine, no support or no `<body>`, when the dialog or the engine cannot start, and after `destroy()`. The answer is there at once, so a click handler can decide about `preventDefault()`. While open it acts as `goTo( index )` |
+| `close()` | Starts closing. False when not open, already closing, or cancelled by `beforeclose`. The `close` event follows after the closing animation |
+| `goTo( index, { animate = true } )` | Moves to `index`. False while closed, for the current index, and when `index` is not a whole number in range |
+| `next()` | One item forward. Wraps around when `loop` is true; false at the end when it is not, and with one item. An engine may drop the move while another one runs; the method has returned true by then |
+| `prev()` | One item back, by the same rules |
+| `setItems( items )` | Replaces the list, while open or closed. While open the current index is kept when it still exists, otherwise the last item is shown; an empty list closes |
+| `update()` | Fits the current item to the viewport again. The library calls it on a resize; a page needs it only after it changed the size of the dialog itself. Does nothing while closed |
+| `destroy()` | Closes without animation when open, removes every element, listener and timer, emits `destroy`, then drops all listeners |
+| `on( type, handler )` | Adds a listener and returns a function that removes it. The same handler twice counts once |
+| `off( type, handler )` | Removes a listener |
+| `zoomIn()` | One `zoomStep` in. False while closed, for an item that cannot zoom, and when nothing would change. The same holds for the next three |
+| `zoomOut()` | One `zoomStep` out |
+| `zoomTo( ratio, point )` | Zooms to `ratio`, clamped; 1 is fitted. `point` is in viewport pixels and defaults to the centre of the stage |
+| `zoomReset()` | Back to fitted |
+| `toggleFullscreen( force )` | Enters or leaves fullscreen. Entering works only inside a user gesture. True when a request was sent |
+| `toggleSlideshow( force )` | Plays or pauses. True when the state changed |
+| `toggleThumbnails( force )` | Shows or hides the thumbnail row. True when the state changed |
+
+The last seven belong to modules. They are on the instance from #1566 on, and each returns false until its module is set up and provides the behaviour.
+
+### Focus
+
+- **On open** the dialog element itself gets focus, so a screen reader starts with the dialog's name and Enter cannot close by accident. The first Tab goes to a control inside the current item, if it has one, otherwise to the close button.
+- **On close** focus goes to the `opener` given to `open()` (`returnFocus: 'opener'`), or to the `opener` of the item shown last, and to the one given to `open()` when that item has none (`returnFocus: 'current'`).
+- An element that is no longer in the document, or that does not take focus, counts as gone. Then `focusFallback` is tried the same way. Without one the library does nothing more.
+- The order at close is fixed: the dialog's own `close()`, removal of the tree, the return of focus, the `close` event.
+- When focus falls out of the open dialog, for example because a button was blurred by a press on the stage, one `focusout` listener brings it back to the dialog element.
+- One internal function, `moveFocus( element )` in `src/core/focus.ts`, moves focus, always with `preventScroll: true`. No other file of the package calls `focus()`.
+
+### Keys
+
+| Key | What it does |
+| :--- | :--- |
+| Escape | Closes. In fullscreen the browser takes the first press to leave fullscreen |
+| Tab, Shift+Tab | Moves between the controls of the dialog |
+| ArrowRight, ArrowLeft | Next and previous item; the two change places on a right-to-left page |
+| Home, End | First and last item |
+| The four arrow keys while an image is zoomed | Move the image |
+| `+` or `=`, `-`, `0` | Zoom in, zoom out, back to fitted; only with `shortcuts` |
+| Space | Plays and pauses the slideshow; only with `shortcuts` |
+
+Apart from Escape and Tab, a key is left alone while Ctrl, Cmd or Alt is held, and while focus is in a form field, in editable content, on a video, in the caption box or inside an element of the caller.
+
+### Events
+
+```ts
+interface ZenLightboxEvent<K extends keyof ZenLightboxEventMap> {
+  readonly type: K;
+  readonly detail: ZenLightboxEventMap[ K ];
+  readonly lightbox: ZenLightboxInstance;
+  readonly cancelable: boolean;
+  readonly defaultPrevented: boolean;
+  preventDefault(): void;
+}
+
+type ChangeCause = 'api' | 'button' | 'key' | 'drag' | 'thumbnail' | 'slideshow';
+type CloseCause = 'api' | 'button' | 'escape' | 'backdrop';
+type ErrorReason = 'invalid' | 'unsupported' | 'network' | 'timeout';
+```
+
+A listener receives one event object. Two events can be cancelled with `preventDefault()`: `beforeopen` and `beforeclose`. On any other event the call does nothing.
+
+| Event | Detail | Can be cancelled | When |
+| :--- | :--- | :--- | :--- |
+| `beforeopen` | `{ index: number; item: ZenLightboxItem; opener: HTMLElement \| null; originalEvent: Event \| null }` | yes | Before anything is built. `originalEvent` is the click when `bindGallery` opens, otherwise null |
+| `open` | `{ index: number; item: ZenLightboxItem; opener: HTMLElement \| null }` | no | The dialog is open |
+| `change` | `{ index: number; previousIndex: number; item: ZenLightboxItem; cause: ChangeCause }` | no | The current index changed. Not emitted for the first item at open |
+| `settle` | `{ index: number; item: ZenLightboxItem }` | no | The move to the current item has finished; also after `setItems()` while open |
+| `load` | `{ index: number; item: ZenLightboxItem }` | no | The media of an item is ready. Also for a neighbour that was loaded ahead, with its own index |
+| `error` | `{ index: number; item: ZenLightboxItem; reason: ErrorReason }` | no | An item failed and shows the error state. Also for a neighbour |
+| `fullscreen` | `{ active: boolean }` | no | Fullscreen was entered or left, as the browser reports it |
+| `zoom` | `{ index: number; ratio: number; previousRatio: number }` | no | The zoom ratio changed. Not emitted for a pan alone |
+| `slideshow` | `{ playing: boolean }` | no | Playing started or stopped |
+| `video` | `{ index: number; item: ZenLightboxItem; playing: boolean }` | no | A video file started or stopped. For a player, true means that the visitor pressed play and the frame was created, false that it was removed |
+| `beforeclose` | `{ index: number; item: ZenLightboxItem; cause: CloseCause }` | yes | Before the closing animation |
+| `close` | `{ index: number; item: ZenLightboxItem }` | no | The dialog is gone and focus has been returned |
+| `destroy` | `{}` | no | The last event of an instance |
+
+- `index` changes, and `change` is emitted, when the engine reports the change, not when it is asked for.
+- A cause outside `ChangeCause` counts as `api`. Escape and the back gesture of Android, where the browser sends it, close with the cause `escape`.
+- The browser may close the dialog by itself, for example after a second Escape. That close cannot be cancelled and ends with `close` like any other.
+- A listener that throws is reported with `console.error`. The others still run.
+
+### Opening from links
+
+```ts
+interface BindOptions extends Omit<ZenLightboxOptions, 'items'> {
+  selector?: string;
+  getItem?: ( trigger: HTMLElement ) => ZenLightboxItem | null;
+  unique?: boolean;
+  capture?: boolean;
+}
+
+interface GalleryBinding {
+  readonly lightbox: ZenLightboxInstance;
+  destroy(): void;
+}
+```
+
+| Bind option | Type | Default | Notes |
+| :--- | :--- | :--- | :--- |
+| `selector` | `string` | `'a[href]'` when `root` has the attribute `data-zenlightbox`, otherwise `'[data-zenlightbox]'` | Which elements inside `root` open the lightbox. Written by the page author, never built from content |
+| `getItem` | `( trigger: HTMLElement ) => ZenLightboxItem \| null` | reads the attributes below | Null means: not an item. A click on that element is left alone |
+| `unique` | `boolean` | `true` | Two links of one group with the same type and the same address are one item, so a copy made by a slider is not shown twice |
+| `capture` | `boolean` | `false` | Listens in the capture phase and stops a click it opened for, so that a second script on the same links does not open too |
+
+`GalleryBinding.lightbox` is the instance; `GalleryBinding.destroy()` removes the listener and destroys it.
+
+What happens on a click:
+
+1. `bindGallery` has added one `click` listener to `root` and nothing else. A click with Ctrl, Cmd, Shift or Alt, with another button, or that was already prevented is left alone.
+2. The trigger is the closest element that matches `selector`, inside `root`.
+3. Its group is the value of `data-zenlightbox`; empty or missing is the default group of this root. The gallery is every trigger of that group in `root`, in document order.
+4. `getItem` turns each trigger into an item, with the trigger as `opener`.
+5. The list is set and the lightbox opens at the clicked item, or at the first one with the same address when `unique` is on.
+6. Only when `open()` returned true is the click prevented (with `capture`, also stopped for later listeners). Otherwise the link does what a link does: it opens its file.
+7. An error while one root is read is logged once and never reaches another root.
+
+Attributes the default `getItem` reads:
+
+| Attribute | Item field | Notes |
+| :--- | :--- | :--- |
+| `data-zenlightbox` | none | On a trigger: the group. On the root: every link inside is a trigger |
+| `data-zenlightbox-src` | `src` | Else `href` |
+| `data-zenlightbox-type` | `type` | `image`, `video`, `youtube` or `vimeo`. Any other value gives the error state |
+| `data-zenlightbox-caption` | `caption` | Text only |
+| `data-zenlightbox-alt` | `alt` | Else the `alt` of the first `<img>` inside |
+| `data-zenlightbox-thumb` | `thumb` | Else the `currentSrc` or `src` of that `<img>` |
+| `data-zenlightbox-width` | `width` | Whole number |
+| `data-zenlightbox-height` | `height` | Whole number |
+| `data-zenlightbox-srcset` | `srcset` | Each address is checked |
+| `data-zenlightbox-sizes` | `sizes` | |
+| `data-zenlightbox-poster` | `poster` | |
+
+No attribute can give an `element` item, a caption element, `sources`, `tracks`, `videoId`, `videoHash`, `start`, an option or a function, and none carries JSON. The library itself writes two attributes of this prefix: `data-zenlightbox-index` on a slide and `data-zenlightbox-button` on a toolbar button.
+
+### Labels
+
+Every visible and every spoken text is a label. The package holds the English defaults below and no other language.
+
+- A label is a string of 1 to 300 characters with named placeholders in braces. From code it may also be a function `( values: Record<string, string> ) => string`. Any other value gives the default, so no control loses its name.
+- Placeholders are filled in one pass. A value that contains braces is not expanded again.
+- Numbers are formatted with `Intl.NumberFormat` for the dialog's language.
+- The library never joins two texts by itself. Where two belong together, the combination is a label too (`positionWithText`).
+
+| Key | English default | Placeholders | Used for |
+| :--- | :--- | :--- | :--- |
+| `dialog` | `Media viewer` | | Name of the dialog |
+| `close` | `Close` | | Close button |
+| `loading` | `Loading` | | Name of the loading indicator |
+| `error` | `This item could not be loaded.` | | Message of the error state |
+| `retry` | `Try again` | | Button of the error state |
+| `previous` | `Previous` | | Previous arrow |
+| `next` | `Next` | | Next arrow |
+| `toolbar` | `Viewer controls` | | Name of the toolbar |
+| `counter` | `{current} of {total}` | `current`, `total` | Visible counter |
+| `imagePosition` | `Image {current} of {total}` | `current`, `total` | Name of an image slide, and its announcement |
+| `videoPosition` | `Video {current} of {total}` | `current`, `total` | The same for video, YouTube and Vimeo items |
+| `itemPosition` | `Item {current} of {total}` | `current`, `total` | The same for element items |
+| `positionWithText` | `{position}: {text}` | `position`, `text` | A position label with the caption, the `alt` or the error message: announcements and names of thumbnails |
+| `caption` | `Caption` | | Name of the caption box while it scrolls |
+| `enterFullscreen` | `Enter fullscreen` | | Fullscreen button |
+| `exitFullscreen` | `Exit fullscreen` | | Fullscreen button while active |
+| `thumbnails` | `Thumbnails` | | Name of the thumbnail row |
+| `showThumbnails` | `Show thumbnails` | | Toggle button while the row is hidden |
+| `hideThumbnails` | `Hide thumbnails` | | Toggle button while the row is shown |
+| `zoomIn` | `Zoom in` | | Button |
+| `zoomOut` | `Zoom out` | | Button |
+| `zoomReset` | `Reset zoom` | | Button |
+| `zoomLevel` | `Zoom {percent}%` | `percent` | Announcement after a change of zoom |
+| `panUp` | `Move image up` | | Pan button |
+| `panDown` | `Move image down` | | Pan button |
+| `panLeft` | `Move image left` | | Pan button |
+| `panRight` | `Move image right` | | Pan button |
+| `playSlideshow` | `Play slideshow` | | Button while paused |
+| `pauseSlideshow` | `Pause slideshow` | | Button while playing |
+| `slideshowStarted` | `Slideshow started` | | Announcement |
+| `slideshowPaused` | `Slideshow paused` | | Announcement |
+| `playVideo` | `Play video` | | Play button of a player without an `alt` |
+| `playVideoNamed` | `Play video: {text}` | `text` | Play button when the item has an `alt` |
+| `embedPlayer` | `{provider} video player` | `provider` | Title of the player frame |
+| `embedNotice` | `Playing this video loads content from {provider}.` | `provider` | Line under the play button |
+
+`{provider}` is `YouTube` or `Vimeo`. A video file uses the browser's own controls and needs no label.
+
+Language and direction are read at every open. The language is the option `lang`, else the closest `lang` attribute at or above the opener, else the one of the root element. The direction is the option `dir`, or with `auto` the computed direction of the opener, else of the root element. Both are written on the dialog, because the dialog is a child of `<body>` and would lose a language or a direction set on a part of the page.
+
+### Modules
+
+A feature that not every page needs is a module: one file in `src/modules/` that exports one constant with the name of the file. The contract is public, so a page can bring its own module.
+
+```ts
+interface ZenLightboxModule {
+  readonly name: string;
+  readonly options: Readonly<Record<string, OptionSpec>>;
+  setup( api: ModuleApi ): void | ( () => void );
+}
+
+interface OptionSpec {
+  readonly type: 'boolean' | 'number';
+  readonly default: boolean | number;
+  readonly min?: number;
+  readonly max?: number;
+}
+```
+
+| Module | Default | Toolbar button IDs | Regions, states and item types |
+| :--- | :--- | :--- | :--- |
+| `counter` | on | none; the counter is text in the toolbar | |
+| `caption` | on | none | region `caption`, state `has-caption` |
+| `fullscreen` | on | `fullscreen` | state `is-fullscreen` |
+| `thumbnails` | off | `thumbnails` | region `thumbnails`, state `has-thumbnails` |
+| `zoom` | on | `zoom-out`, `zoom-in`, `zoom-reset` | region `overlay` with the pan buttons, states `is-zoomed` and `is-zooming` |
+| `slideshow` | off | `slideshow` | state `is-playing` |
+| `idle` | off | none | state `is-idle` |
+| `video` | on | none | item type `video` |
+| `embed` | on | none | item types `youtube` and `vimeo` |
+
+The table is in the order of `allModules`, which is also the order of set-up. `allModules` is a frozen array. It exists from #1567 on and is empty then; each module's issue adds its line.
+
+Not modules, but part of the core: the close button, the arrows, the toolbar itself, image and element items, the live region, the loading indicator, the error state and the class hooks.
+
+Life cycle:
+
+- **Registered** means that the module is in the `modules` list of the instance. Its option keys are known from then on.
+- **Set up** means that `setup( api )` ran. It runs at every open, in list order, for each registered module whose own key is true. It comes after `showModal()` and the engine's `mount()`, and before the first item is rendered and `open` is emitted.
+- The function that `setup` returned runs at close, after the closing animation, and at `destroy()`, in reverse order and before the tree is removed. Then the core takes back what the module added through `api`, and `api.signal` aborts.
+- A module keeps no state between two opens. One that throws in `setup` is skipped with one `console.error`, and the lightbox still opens.
+- A module of the package imports from `src/core/`, from `src/engines/engine.ts` and from the two folders of pure logic, `src/zoom/` and `src/embed/`. It never imports another module or the Swiper engine.
+
+What `setup` receives:
+
+```ts
+interface ModuleApi {
+  readonly lightbox: ZenLightboxInstance;
+  readonly options: Readonly<Record<string, unknown>>;
+  readonly elements: Readonly<{
+    dialog: HTMLDialogElement;
+    wrapper: HTMLElement;
+    stage: HTMLElement;
+    toolbar: HTMLElement;
+  }>;
+  readonly engine: StageEngine;
+  readonly signal: AbortSignal;
+
+  on: ZenLightboxInstance[ 'on' ];
+  emit<K extends keyof ZenLightboxEventMap>( type: K, detail: ZenLightboxEventMap[ K ] ): ZenLightboxEvent<K>;
+  label( key: keyof ZenLightboxLabels, values?: Record<string, string | number> ): string;
+  announce( text: string ): void;
+
+  addButton( button: ToolbarButton ): ButtonHandle;
+  addRegion( name: 'caption' | 'thumbnails' | 'overlay', element: HTMLElement ): void;
+  setState( name: StateName, on: boolean ): void;
+  onKey( handler: ( event: KeyboardEvent ) => boolean ): void;
+  registerType( type: ItemType, renderer: ItemRenderer ): void;
+  provide( method: ProvidedMethod, fn: ( ...args: never[] ) => boolean ): void;
+  getSlide( index: number ): { holder: HTMLElement; media: HTMLElement | null; item: ZenLightboxItem } | null;
+  navigate( target: number | 'next' | 'prev', cause: ChangeCause, options?: { animate?: boolean } ): boolean;
+}
+
+type StateName = 'zoomed' | 'zooming' | 'idle' | 'playing' | 'fullscreen' | 'caption' | 'thumbnails';
+
+type ProvidedMethod =
+  | 'zoomIn'
+  | 'zoomOut'
+  | 'zoomTo'
+  | 'zoomReset'
+  | 'toggleFullscreen'
+  | 'toggleSlideshow'
+  | 'toggleThumbnails';
+
+interface ItemRenderer {
+  render( item: ZenLightboxItem, holder: HTMLElement ): RenderedItem;
+}
+
+interface RenderedItem {
+  readonly element: HTMLElement;
+  readonly ready: Promise<void>;
+  activate?(): void;
+  deactivate?(): void;
+  destroy(): void;
+}
+```
+
+- #1566 defines `ModuleApi`. #1568 adds `addButton` and `elements.toolbar`, #1569 adds `announce`, and #1577 adds the state `zooming`.
+- `setState` writes a state class on the dialog: `is-…` for the first five names, `has-…` for `caption` and `thumbnails`.
+- `addRegion` puts the element after the arrows, in the fixed order `overlay`, `caption`, `thumbnails`.
+- A handler added with `onKey` returns true when it handled the key. Handlers added later run first, so a module's keys come before the keys of the core.
+- `navigate` is the one way a module changes the item with a cause of its own. It returns what `goTo()`, `next()` or `prev()` would return.
+- `provide` gives one of the seven module methods of the instance its behaviour.
+- `ready` resolves when the media can be shown and rejects with an `ErrorReason`. `activate` and `deactivate` say that the item became, or stopped being, the current one; a player stops its sound in the second.
+
+How the modules behave:
+
+- **`counter`** is hidden from screen readers, because the live region says the position. It is not shown for one item.
+- **`caption`** shows text with its line breaks, or the caller's element. A long caption scrolls in its own box and can then be reached with Tab.
+- **`fullscreen`** puts the one child of the dialog into fullscreen, so every control is still there. Closing the lightbox leaves a fullscreen it entered.
+- **`thumbnails`** is a row of real buttons in a native horizontal scroller. Only 30 buttons on each side of the current item exist at a time. A press on a button changes the item; focus on it does not.
+- **`zoom`** works on image items. While an image is zoomed the arrow keys move it and four pan buttons are shown. The zoom goes back to fitted on every change of item.
+- **`slideshow`** is off until the visitor presses play. It waits while the mouse is over the stage, during a drag, while an image is zoomed, while a video plays and while the tab is hidden, and goes on afterwards. Keyboard focus on a control, or the button, pauses it until the visitor presses play again. It stops at the last item when `loop` is false.
+- **`idle`** fades the toolbar, the arrows, the thumbnail row and the pan buttons, by opacity only. They keep their place in the Tab order, and a press on a faded one works. Nothing fades while keyboard focus is on a control, while the mouse is over one of the four groups, during a drag or a zoom gesture, under reduced motion or in forced colours. The close button, the caption and the content of a slide never fade.
+- **`video`** is a `<video>` with the browser's own controls. The library never calls `play()`. The video pauses on a change of item, on close and when the tab is hidden, and its file is released when the item is taken away.
+- **`embed`** shows a poster, a play button and one line that says from where the video loads. The frame is created by the press and removed on a change of item or on close.
+
+### Toolbar
+
+The toolbar belongs to the core. The close button is not part of it: it is an element of its own, always there, never moved or hidden by the option `toolbar`.
+
+| Button ID | Group | Note |
+| :--- | :--- | :--- |
+| `zoom-out` | built in, listed by default | Module `zoom` |
+| `zoom-in` | built in, listed by default | Module `zoom` |
+| `zoom-reset` | built in, not listed by default | Module `zoom` |
+| `slideshow` | built in, listed by default | Module `slideshow` |
+| `thumbnails` | built in, listed by default | Module `thumbnails` |
+| `fullscreen` | built in, listed by default | Module `fullscreen` |
+| `download` | reserved | |
+| `share` | reserved | |
+| `rotate-left`, `rotate-right`, `flip` | reserved | |
+
+```ts
+interface ToolbarButton {
+  id: string;
+  label: string;
+  icon?: SVGElement | ( () => SVGElement );
+  className?: string;
+  onClick( lightbox: ZenLightboxInstance, event: MouseEvent ): void;
+}
+
+interface ButtonHandle {
+  readonly element: HTMLButtonElement;
+  setLabel( label: string ): void;
+  setIcon( icon: SVGElement ): void;
+  setPressed( pressed: boolean | null ): void;
+  setDisabled( disabled: boolean ): void;
+  remove(): void;
+}
+```
+
+- The option `toolbar` lists IDs and buttons of the caller in the order in which they appear. An ID that is not listed is not shown; its module still works through keys and methods. A repeated ID counts once.
+- An ID whose module is not set up, whose feature the browser lacks, or that is reserved is skipped without a warning.
+- The `id` of a caller's button matches `^[a-z][a-z0-9-]{0,31}$`. A built-in or a reserved ID is refused with one warning, so a later version can use a reserved ID without breaking a page.
+- The `label` of a caller's button is 1 to 300 characters of text. Without an `icon` the button shows it.
+- `setPressed( null )` removes `aria-pressed`. The handle of a button that is not listed still works, so a module needs no special case.
+- An empty toolbar is hidden.
+
+### Icons
+
+Icons are drawn for this project and built with `createSvg`. There is no icon font, no image file and no markup string. The keys of the option `icons` are the values of the type `IconName`:
+
+| Icon | Used for |
+| :--- | :--- |
+| `close` | Close button |
+| `error` | Error state |
+| `previous`, `next` | Arrows; one drawing, mirrored by the stylesheet |
+| `enterFullscreen`, `exitFullscreen` | Fullscreen button |
+| `thumbnails` | Thumbnail button |
+| `zoomIn`, `zoomOut`, `zoomReset` | Zoom buttons |
+| `pan` | The four pan buttons; one arrow, turned by the stylesheet |
+| `play`, `pause` | Slideshow button |
+| `playVideo` | Play button of a player |
+
+An element given as an icon is cloned for each place where it is drawn. The caller's node is never moved.
+
+### Public types
+
+`ZenLightboxOptions`, `ZenLightboxInstance`, `ZenLightboxItem`, `ZenLightboxLabels`, `ZenLightboxEvent`, `ZenLightboxEventMap`, `ZenLightboxModule`, `ItemType`, `ImageItem`, `VideoItem`, `VideoTrack`, `YouTubeItem`, `VimeoItem`, `ElementItem`, `ChangeCause`, `CloseCause`, `ErrorReason`, `IconName`, `ToolbarButton`, `ButtonHandle`, `BindOptions`, `GalleryBinding`, `OptionSpec`, `ModuleApi`, `ItemRenderer`, `RenderedItem`, `StateName`, `ProvidedMethod`, `EngineFactory` and `ParsedVideo`.
+
+The type of `ModuleApi.engine`, `StageEngine`, is internal: a module from outside the package must not rely on it.
+
+```ts
+type ParsedVideo =
+  | { provider: 'youtube'; id: string }
+  | { provider: 'vimeo'; id: string; hash?: string };
+```
+
+### Names held for later versions
+
+These names are planned and must not be used for anything else. None of them exists in version 1.
+
+| Names |
+| :--- |
+| option `closeOnSwipeDown`; close cause `swipe`; class `is-dismissing`; properties `--zenlightbox-dismiss-offset`, `--zenlightbox-dismiss-progress` |
+| option `openFromOpener`; classes `is-from-opener`, `zenlightbox-transition-image`; properties `--zenlightbox-transition-left`, `--zenlightbox-transition-top`, `--zenlightbox-transition-width`, `--zenlightbox-transition-height` |
+| option `viewTransition`; transition name `zenlightbox-opener`. Only if that issue adopts them |
+| field `group` of the second argument of `open()` and of the detail of `beforeopen` and `open` |
+| module and option `address` |
+| function `followAddress`; method `openGroup()` of `GalleryBinding` |
+| `addLink()` of `ModuleApi`; types `ToolbarLink`, `LinkHandle` |
+| module, option and label `download`; label `openOriginal`; icons `download`, `external` |
+| module, option and label `share`; labels `copyLink`, `linkCopied`, `shareFailed`; icons `share`, `link`, `copied` |
+| option `captionFormat`; property `--zenlightbox-caption-link-color` |
+| classes `zenlightbox-progress`, `zenlightbox-progress-bar`; properties `--zenlightbox-progress-color`, `--zenlightbox-progress-height` |
+| option `captionPosition`; classes `zenlightbox--caption-above`, `zenlightbox--caption-side`; property `--zenlightbox-caption-side-width`; type `RegionPosition` |
+| option `thumbnailsPosition`; classes `zenlightbox--thumbnails-above`, `zenlightbox--thumbnails-side` |
+| module, option and event `rotate`; methods `rotateLeft()`, `rotateRight()`, `flip()`; labels `rotateLeft`, `rotateRight`, `flip`, `rotation`; icons `rotate`, `flip`; class `is-sideways`; properties `--zenlightbox-rotate`, `--zenlightbox-flip` |
+| function `builtinEngine`; import path `zenlightbox/engines/builtin` |
+
+## Package and tools
+
+### Folder tree
+
+```
+zenlightbox/
+├── package.json, package-lock.json    The package has a lock file of its own
+├── README.md                          For users
+├── CHANGELOG.md, SECURITY.md
+├── CONTRIBUTING.md
+├── DESIGN.md                          This file
+├── LICENSE                            MIT
+├── .gitignore                         dist/, node_modules/, test output
+├── tsconfig.json                      Strict type check; writes declarations only
+├── eslint.config.mjs                  Lint rules with the bans
+├── vitest.config.ts                   Unit tests: jsdom, tests/unit/**/*.spec.ts only
+├── scripts/
+│   ├── build.mjs                      Writes dist/
+│   ├── check-build.mjs                Looks for forbidden code in dist/
+│   ├── serve.mjs                      Static server for the demo pages
+│   └── size.mjs                       Compares dist/ with the size limits
+├── docs/
+│   ├── manual-checks.md               Phone and screen reader checks with a log
+│   └── review-checklist.md            What a reviewer checks
+├── src/
+│   ├── index.ts                       Entry of the module build
+│   ├── global.ts                      Entry of the classic script
+│   ├── bind.ts                        bindGallery
+│   ├── core/
+│   │   ├── lightbox.ts                createLightbox: states, open, close, navigation, modules
+│   │   ├── options.ts                 Option table and its reader
+│   │   ├── events.ts                  Listeners and the event object
+│   │   ├── items.ts                   Item reader and type detection
+│   │   ├── url.ts                     The one address validator
+│   │   ├── dom.ts                     The one place that creates elements and writes attributes
+│   │   ├── labels.ts                  English defaults and the label reader
+│   │   ├── icons.ts                   The icons
+│   │   ├── shell.ts                   Builds and removes the dialog tree
+│   │   ├── focus.ts                   Focus on open and close; the one place that calls focus()
+│   │   ├── scroll.ts                  The page behind does not scroll
+│   │   ├── keyboard.ts                The one keydown handler of the dialog
+│   │   ├── media.ts                   Image items, loading, neighbours
+│   │   ├── element.ts                 Element items
+│   │   ├── preferences.ts             Reduced motion and forced colours
+│   │   ├── announce.ts                The live region
+│   │   ├── toolbar.ts                 The toolbar and its buttons
+│   │   ├── module.ts                  Module contract and life cycle
+│   │   ├── constants.ts               Limits and fixed numbers
+│   │   └── types.ts                   Public types
+│   ├── engines/
+│   │   ├── engine.ts                  StageEngine, EngineFactory, ZoomController
+│   │   └── swiper.ts                  swiperEngine
+│   ├── zoom/
+│   │   ├── math.ts                    Zoom and pan arithmetic
+│   │   ├── controller.ts              The library's own ZoomController
+│   │   └── pinch.ts                   Touch gestures, only on route B
+│   ├── embed/
+│   │   └── parse.ts                   parseVideoUrl, player addresses, host list
+│   ├── modules/                       index.ts and one file per module
+│   └── styles/                        index.css, tokens.css, core.css, caption.css, counter.css,
+│                                      thumbnails.css, zoom.css, slideshow.css, video.css
+├── tests/
+│   ├── unit/                          *.spec.ts and helpers/
+│   ├── browser/                       playwright.config.ts, *.spec.ts and helpers/
+│   └── fixtures/                      Small images and one video, with a file of their licences
+├── demo/                              Pages for the browser tests; no inline script
+└── dist/                              Build output, not tracked
+```
+
+- `idle` has no stylesheet of its own: its rules are in `core.css` and its property is in `tokens.css`. `fullscreen` needs none.
+- No folder of the package is named `test` or `__tests__`, and no file `test.*` or `*.test.*`. The plugin's root unit test run collects those names, and it must not see the package.
+- Files that come after version 1 are named in their issues.
+
+### Manifest
+
+```json
+{
+  "name": "zenlightbox",
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "style": "./dist/zenlightbox.css",
+  "unpkg": "./dist/zenlightbox.min.js",
+  "jsdelivr": "./dist/zenlightbox.min.js",
+  "sideEffects": [ "*.css", "./dist/zenlightbox.min.js" ],
+  "files": [ "dist", "README.md", "CHANGELOG.md", "LICENSE" ],
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./engines/swiper": { "types": "./dist/engines/swiper.d.ts", "default": "./dist/engines/swiper.js" },
+    "./modules": { "types": "./dist/modules/index.d.ts", "default": "./dist/modules/index.js" },
+    "./modules/*": { "types": "./dist/modules/*.d.ts", "default": "./dist/modules/*.js" },
+    "./style.css": "./dist/zenlightbox.css",
+    "./styles/*.css": "./dist/styles/*.css",
+    "./package.json": "./package.json"
+  },
+  "dependencies": {},
+  "peerDependencies": { "swiper": ">=14" },
+  "peerDependenciesMeta": { "swiper": { "optional": true } },
+  "sizeBudget": { "dist/zenlightbox.min.js": 15360, "dist/zenlightbox.min.css": 3072 },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src tests",
+    "test": "vitest run",
+    "test:browser": "playwright test --config tests/browser/playwright.config.ts",
+    "check:build": "node scripts/check-build.mjs",
+    "size": "node scripts/size.mjs",
+    "serve": "node scripts/serve.mjs",
+    "prepack": "npm run build"
+  }
+}
+```
+
+- #1546 writes the manifest with `build`, `typecheck`, `test` and `prepack`, and adds `repository` with `directory` set to `zenlightbox`. #1549 adds `lint` and `check:build`, #1550 adds `serve` and `test:browser`, #1604 adds `size` and `sizeBudget`.
+- `typecheck` covers the source and, through `tests/tsconfig.json`, the tests and the scripts.
+- `prepack` is the only lifecycle script. There is no `prepare`, `install` or `postinstall`, so installing the package runs nothing.
+- Swiper is an optional peer dependency from version 14 on. A page that brings its own engine does not need it.
+
+### Build outputs
+
+| File in `dist/` | What it is |
+| :--- | :--- |
+| `index.js` | ES module: the core and `bindGallery` |
+| `engines/swiper.js` | ES module: `swiperEngine` |
+| `modules/index.js`, `modules/<name>.js` | ES modules: all modules, and one file per module |
+| `*.d.ts`, `*.js.map` | Type declarations and source maps beside each ES module |
+| `zenlightbox.min.js` | Classic script, minified. Its first line is `/*! ZenLightbox <version> \| MIT */`. It bundles nothing of Swiper |
+| `zenlightbox.min.js.map` | Source map of the classic script. The script has no `sourceMappingURL` comment, so it can be copied alone |
+| `zenlightbox.css`, `zenlightbox.min.css` | All styles |
+| `styles/<name>.css` | The single stylesheets |
+
+- There is no CommonJS build. Every browser in the table below, every current bundler and Node read ES modules, and a page without a build step has the classic script.
+- Nothing runs when a built file loads, apart from defining the global.
+- Two builds of one commit give the same bytes: no date, no absolute path and no machine name is written into a file.
+
+### Browsers
+
+| Browser | From version | Build target |
+| :--- | :--- | :--- |
+| Chrome | 110 | `chrome110` |
+| Edge | 110 | `edge110` |
+| Firefox | 112 | `firefox112` |
+| Safari | 16.4 | `safari16.4` |
+
+Firefox 112 is the first version with the `inert` attribute, which #1561 sets on the slides that are not current. In Firefox 110 and 111 the lightbox opens and works. The attribute is ignored there, so Tab can reach a control inside a neighbouring item; `aria-hidden` still applies.
+
+The stylesheet uses nothing these browsers lack: no native nesting, no `:has()` and no `color-mix()`.
+
+### Tools
+
+| Tool | Used for | Why this one |
+| :--- | :--- | :--- |
+| TypeScript | Type check and `.d.ts` files | The types are part of the public interface and are written from the source. The version is chosen and logged by |
+| esbuild | JavaScript and CSS | One fast tool for both builds and the stylesheets, with a target per browser |
+| Vitest with jsdom | Unit tests | Runs TypeScript and ES modules without a separate compile step, and takes only the paths it is given, so it stays apart from the plugin's own test run |
+| ESLint | The bans of [Forbidden code](#forbidden-code) | Reads code and not text, so a word inside a label cannot trip it. Its core rules can express most bans |
+| Playwright | Browser tests | One interface for Chromium, Firefox and WebKit. The repository already uses it, so the same browser downloads serve both |
+| `@axe-core/playwright` | Automatic accessibility scan | Runs inside the browser tests, on every state of the dialog |
+| `fast-check` | Random-input tests | Shrinks a failure to the smallest input and prints the seed that repeats it |
+
+All of them are development dependencies. None reaches `dist/`.
+
+### Size limits
+
+| File | Limit, gzip |
+| :--- | :--- |
+| `dist/zenlightbox.min.js` | 15,360 bytes |
+| `dist/zenlightbox.min.css` | 3,072 bytes |
+
+These are starting values, set before any code existed. #1604 measures the build and sets the final ones.
+
+## Engine contract
+
+This section is internal. Of its names only the function `swiperEngine` and the type `EngineFactory` are public.
+
+### The stage engine
+
+The library owns the stage, the track and one slide element per item. An engine only moves the track.
+
+```ts
+type EngineFactory = () => StageEngine;
+
+interface EngineMountOptions {
+  track: HTMLElement;
+  slides: readonly HTMLElement[];
+  index: number;
+  loop: boolean;
+  rtl: boolean;
+  duration: number;
+}
+
+interface EngineCapabilities {
+  readonly loop: boolean;
+  readonly rtl: boolean;
+  readonly mouseDrag: boolean;
+  readonly touchZoom: boolean;
+}
+
+interface EngineEventMap {
+  change: { index: number; previousIndex: number; byUser: boolean };
+  settle: { index: number };
+  tap: { target: EventTarget | null; x: number; y: number; pointerType: string };
+  dragstart: Record<string, never>;
+  dragend: Record<string, never>;
+}
+
+interface StageEngine {
+  mount( stage: HTMLElement, options: EngineMountOptions ): void;
+  destroy(): void;
+  goTo( index: number, options?: { animate?: boolean } ): void;
+  next( options?: { animate?: boolean } ): void;
+  prev( options?: { animate?: boolean } ): void;
+  readonly index: number;
+  readonly count: number;
+  setDragEnabled( enabled: boolean ): void;
+  on<K extends keyof EngineEventMap>( type: K, handler: ( detail: EngineEventMap[ K ] ) => void ): () => void;
+  update( options?: { slides?: readonly HTMLElement[]; index?: number } ): void;
+  readonly capabilities: EngineCapabilities;
+  createZoom?(): ZoomController;
+}
+```
+
+Rules for every engine:
+
+- It reads no option of the lightbox, touches nothing outside the stage, adds no live region, and never listens for keys on `document` or `window`.
+- `index` is always the position in the item list, also when a looping engine reorders the slides.
+- `mount()` runs after `showModal()`, because the stage has no size before. If it throws, the dialog is removed and `open()` returns false.
+- `goTo()` may finish later. The engine emits `change` before the `settle` of the same move, one `settle` for a burst of moves, and nothing for the first item at open.
+- A drag ends in a fixed order: `dragend`, then the `change` it causes in the same task, then `settle`. A drag that ends on the item it began on emits no `change`.
+- An engine may drop a `next()` or `prev()` made while a move runs.
+- The styles of the stage, the track and the slides belong to the engine. The core and the modules write no style property on those three elements.
+- `setDragEnabled( false )` stops the track from following the pointer. Whether it also ends a drag in progress is not part of the contract.
+- `duration` is in milliseconds; 0 means no animation. `createZoom` exists only when `capabilities.touchZoom` is true.
+
+The core turns `change` and `settle` into the public events of the same names. From `tap` it learns about a click on the empty stage, which closes, and on an image, which zooms. A fake engine in `tests/unit/helpers/fakeEngine.ts` has the same interface, so everything above the engine is tested without a slide engine.
+
+### The Swiper engine
+
+```ts
+function swiperEngine( config?: { Swiper?: SwiperConstructor } ): EngineFactory;
+
+type SwiperConstructor = new ( element: HTMLElement, options: Record<string, unknown> ) => SwiperInstance;
+```
+
+- The package never imports Swiper. The caller hands over the constructor: `swiperEngine( { Swiper } )`. The few members the engine uses are declared by their shape.
+- When no constructor is given, the engine reads `globalThis.Swiper` once, at mount, and uses it only when it is a function. This serves the classic script. Without a constructor `mount()` fails, `open()` returns false and the page is as before.
+- The word "swiper" is public in three places only: the import path `zenlightbox/engines/swiper`, the function `swiperEngine` and its key `Swiper`.
+
+What it sets (#1562 checks each against the documentation of the engine or its real behaviour):
+
+| Parameter | Value | Why |
+| :--- | :--- | :--- |
+| `initialSlide` | the index at open | |
+| `slidesPerView` | `1` | One item at a time |
+| `loop` | from the mount options | |
+| `speed` | from `duration`; `0` under reduced motion | The engine does not look at that preference |
+| `runCallbacksOnInit` | `false` | No `change` for the first item |
+| `keyboard` | off | It listens on `document` and has no Escape, Home or End. The dialog has one key handler of its own |
+| `a11y` | off | Its live region would repeat every announcement |
+| `simulateTouch` | `true` | Drag with a mouse |
+| `allowTouchMove` | `true`, switched by `setDragEnabled()` | Off while an image is zoomed |
+| `wrapperClass`, `slideClass` | `zenlightbox-track`, `zenlightbox-slide` | The library's own elements are used |
+| `containerModifierClass` and the state classes of slides | prefix `zenlightbox-engine-` | No `swiper-…` class gets into the dialog, so a stylesheet of the page for its sliders does not apply there |
+| `noSwipingClass` | `zenlightbox-no-drag` | A drag that starts on an element with this class does not move the track |
+| `zoom` | off; on route A see [Zoom controller](#zoom-controller) | |
+| Navigation, pagination, scrollbar, virtual slides, autoplay, thumbs, mousewheel, hash and history | not set | The library draws its own controls, and no slide is ever built from a string |
+
+| Its event | Becomes |
+| :--- | :--- |
+| `realIndexChange` | `change`; `byUser` is false only while a call of the engine itself is pending |
+| `slideChangeTransitionEnd` | `settle` |
+| `tap` | `tap` |
+| `sliderFirstMove` | `dragstart` |
+| the `touchEnd` after it | `dragend` |
+
+- A new list goes through `update( { slides } )`, which destroys the slider and creates it again at the index.
+- `capabilities`: `loop`, `rtl` and `mouseDrag` are true. `touchZoom` is false, and true on route A.
+- The direction is read from the stage at mount, so `dir` is on the dialog before. A change of direction needs a new open.
+- Classes that start with `zenlightbox-engine-` and the attribute `data-swiper-slide-index`, whose name cannot be changed, are private to the engine. No style rule and no test selects them.
+
+### Zoom controller
+
+```ts
+interface ZoomLimits { maxRatio: number; step: number }
+interface ZoomState { ratio: number; x: number; y: number }
+type Point = { x: number; y: number };
+
+interface ZoomController {
+  attach( holder: HTMLElement, media: HTMLElement, limits: ZoomLimits ): void;
+  detach(): void;
+  in( point?: Point ): void;
+  out( point?: Point ): void;
+  toggle( point?: Point ): void;
+  zoomTo( ratio: number, point?: Point ): void;
+  reset(): void;
+  readonly ratio: number;
+  readonly maxRatio: number;
+  pan( dx: number, dy: number ): void;
+  isAtEdge( direction: 'left' | 'right' | 'up' | 'down' ): boolean;
+  on( type: 'change', handler: ( state: ZoomState ) => void ): () => void;
+  destroy(): void;
+}
+```
+
+- The `zoom` module owns every input: buttons, click, wheel, trackpad pinch, keys and pan buttons. It talks to this interface only and emits the public `zoom` event from the controller's `change`.
+- A ratio of 1 is the fitted size. `x` and `y` are the offset of the image in CSS pixels; a `Point` is in viewport pixels.
+- The highest ratio of one item is `max( 1, min( zoomMax, filePixels / ( fittedWidth × min( devicePixelRatio, 2 ) ) ) )`. `filePixels` is the pixel width of the file the browser loaded; for a `srcset` image that comes from the candidate in use. At 1 the item cannot zoom, and the zoom buttons are disabled. The limit is worked out again after a resize.
+- `toggle` goes to the smaller of 2 and that limit, or back to 1.
+- All arithmetic is in pure functions in `src/zoom/math.ts`. For zero, negative, infinite or missing numbers they return the state unchanged.
+- The library's own controller writes `--zenlightbox-zoom-scale`, `--zenlightbox-zoom-x` and `--zenlightbox-zoom-y`; the stylesheet turns them into one `transform`.
+- While the ratio is above 1 the track does not follow a drag. The zoom resets on `change`, when the slide changes size, and at close.
+
+Touch (pinch, one-finger pan, double tap) has two possible routes. The phone check of #1551 chooses one, and the issues of the other are closed as not planned:
+
+- **Route A**, #1578: the engine's own zoom. It returns a controller from `createZoom()` and reports `touchZoom: true`. The three zoom properties are not written while that controller is in use.
+- **Route B**, #1579, #1580, #1581: the library's own gestures in `src/zoom/pinch.ts`, on its own controller. A pan that reaches the edge of the image hands the finger over to the track.
+
+The public interface is the same on both. `zoomDoubleTap` is the only public name this step adds.
+
+## Elements and styles
+
+### Element tree
+
+The tree is built at open, added to the real `<body>` and removed at close. The class names are public hooks for a stylesheet. The nesting is not: a page must not rely on it.
+
+```
+dialog.zenlightbox                         aria-label, lang, dir, autofocus; opened with showModal()
+└─ div.zenlightbox-wrapper                 the only child; the element that goes fullscreen
+   ├─ div.zenlightbox-backdrop             the dark background
+   ├─ div.zenlightbox-stage                the engine mounts here
+   │  └─ div.zenlightbox-track
+   │     └─ div.zenlightbox-slide          one per item; role="group", aria-label, data-zenlightbox-index;
+   │        │                              when not current: inert and aria-hidden="true"
+   │        ├─ div.zenlightbox-media       the element that zoom moves; holds one of:
+   │        │  ├─ img.zenlightbox-image
+   │        │  ├─ video.zenlightbox-video
+   │        │  ├─ div.zenlightbox-embed
+   │        │  │  ├─ img.zenlightbox-embed-poster
+   │        │  │  ├─ button.zenlightbox-embed-play
+   │        │  │  ├─ p.zenlightbox-embed-notice
+   │        │  │  └─ iframe.zenlightbox-embed-frame    only after the press, in place of the three above
+   │        │  └─ div.zenlightbox-element              around the caller's element
+   │        ├─ div.zenlightbox-loader      role="img", aria-label
+   │        └─ div.zenlightbox-error
+   │           ├─ p.zenlightbox-error-text
+   │           └─ button.zenlightbox-error-retry
+   ├─ button.zenlightbox-close             aria-label
+   ├─ div.zenlightbox-toolbar              role="group", aria-label
+   │  ├─ div.zenlightbox-counter           aria-hidden="true"
+   │  └─ button.zenlightbox-button.zenlightbox-button--{id}    aria-label, data-zenlightbox-button
+   │     └─ svg.zenlightbox-icon           aria-hidden="true", focusable="false"
+   ├─ button.zenlightbox-arrow.zenlightbox-arrow--previous     aria-label
+   ├─ button.zenlightbox-arrow.zenlightbox-arrow--next         aria-label
+   ├─ div.zenlightbox-pan                  region "overlay"; only while zoomed
+   │  └─ button.zenlightbox-pan-button.zenlightbox-pan-button--up | --down | --left | --right
+   ├─ div.zenlightbox-caption              region "caption"; when it scrolls: tabindex="0", role="group", aria-label
+   │  └─ div.zenlightbox-caption-text      the text, or the caller's element
+   ├─ div.zenlightbox-thumbnails           region "thumbnails"; role="group", aria-label
+   │  └─ button.zenlightbox-thumbnail      aria-label; aria-current="true" on the current one
+   │     └─ img.zenlightbox-thumbnail-image    alt="", loading="lazy", decoding="async"
+   └─ div.zenlightbox-live                 aria-live="polite", aria-atomic="true"; visually hidden
+```
+
+- Media elements exist only for the current item and for `preload` neighbours on each side. The other slides are empty.
+- The arrows and the counter are left out when there is one item.
+- No element gets an `id`, unless ARIA needs one; it then ends in a random part.
+- The caption is not the description of the dialog: `aria-describedby` is not used.
+- The library writes neither `inert` nor `aria-hidden` on an element of the page. The page behind is inert because the dialog is modal.
+
+### Classes
+
+| Class | Element |
+| :--- | :--- |
+| `zenlightbox` | The dialog |
+| `zenlightbox-wrapper` | The one child of the dialog |
+| `zenlightbox-backdrop` | The background |
+| `zenlightbox-close` | Close button |
+| `zenlightbox-icon` | Every icon |
+| `zenlightbox-scroll-lock` | `<html>`, and only with `scrollLock: 'root'`. The only class written outside the dialog |
+| `zenlightbox-stage` | The area in which items move |
+| `zenlightbox-track` | The element that the engine moves |
+| `zenlightbox-slide` | One per item |
+| `zenlightbox-no-drag` | On the caption, a video, a player and an element of the caller: a drag that starts here does not move the track |
+| `zenlightbox-media` | Around the media of an item |
+| `zenlightbox-image` | Image |
+| `zenlightbox-loader` | Loading indicator |
+| `zenlightbox-error` | Error state |
+| `zenlightbox-error-text` | Its message |
+| `zenlightbox-error-retry` | Its button |
+| `zenlightbox-arrow` | Both arrows |
+| `zenlightbox-arrow--previous` | Arrow to the previous item |
+| `zenlightbox-arrow--next` | Arrow to the next item |
+| `zenlightbox-toolbar` | Toolbar |
+| `zenlightbox-button` | Every button of the toolbar |
+| `zenlightbox-button--{id}` | The toolbar button with that ID |
+| `zenlightbox-button--text` | A button of the caller that has no icon |
+| `zenlightbox-counter` | Counter |
+| `zenlightbox-live` | Live region |
+| `zenlightbox-caption` | Caption region |
+| `zenlightbox-caption-text` | Its content |
+| `zenlightbox-thumbnails` | Thumbnail row |
+| `zenlightbox-thumbnail` | One thumbnail button |
+| `zenlightbox-thumbnail-image` | Its image |
+| `zenlightbox-pan` | Group of the pan buttons |
+| `zenlightbox-pan-button` | Every pan button |
+| `zenlightbox-pan-button--up` | Pan button up |
+| `zenlightbox-pan-button--down` | Pan button down |
+| `zenlightbox-pan-button--left` | Pan button left |
+| `zenlightbox-pan-button--right` | Pan button right |
+| `zenlightbox-video` | Video file |
+| `zenlightbox-embed` | Box of a YouTube or Vimeo item |
+| `zenlightbox-embed-poster` | Its poster image |
+| `zenlightbox-embed-play` | Its play button |
+| `zenlightbox-embed-notice` | Its line about the video host |
+| `zenlightbox-embed-frame` | Its player frame |
+| `zenlightbox-element` | Around an element of the caller |
+
+Any other class on an element of the dialog is a state class, a token of the option `className`, the `className` of a caller's button, or a class of the engine that starts with `zenlightbox-engine-`.
+
+### State classes
+
+| Class | On | Meaning |
+| :--- | :--- | :--- |
+| `is-opening` | dialog | From `showModal()` until the opening animation ends |
+| `is-open` | dialog | Open, and the opening animation is over |
+| `is-closing` | dialog | From `close()` until the dialog is removed |
+| `is-dragging` | dialog | The visitor drags the track |
+| `is-single` | dialog | The list has one item |
+| `has-caption` | dialog | The current item has a caption to show |
+| `is-fullscreen` | dialog | The lightbox is in fullscreen |
+| `has-thumbnails` | dialog | The thumbnail row is shown |
+| `is-zoomed` | dialog | The zoom ratio is above 1 |
+| `is-zooming` | dialog | A wheel or pinch gesture is going on |
+| `is-playing` | dialog | The slideshow plays |
+| `is-idle` | dialog | The controls are faded |
+| `is-forward` | dialog | A change to a later item is going on; removed at `settle` |
+| `is-backward` | dialog | A change to an earlier item is going on; removed at `settle` |
+| `is-current` | slide, thumbnail | The current item |
+| `is-loading` | slide | The media was requested and is not ready |
+| `is-loaded` | slide | The media is ready. Set once, so it is the hook for an animation of the first load |
+| `is-error` | slide | The error state is shown |
+| `is-video-playing` | slide | A video file plays, or a player frame is present |
+| `is-entering` | slide | The slide that becomes current, during a change |
+| `is-leaving` | slide | The slide that stops being current, during a change |
+| `is-video` | thumbnail | The item is a video, YouTube or Vimeo item |
+
+A pressed button is styled through `[aria-pressed="true"]`, a disabled one through `:disabled`, and the direction through `[dir="rtl"]` on the dialog. The package brings no keyframes beyond a plain fade.
+
+### Custom properties
+
+The defaults are set on `.zenlightbox`. A page changes one by setting it there, or on a class given through the option `className`. No colour and no size is written by script.
+
+| Property | Default | Used for |
+| :--- | :--- | :--- |
+| `--zenlightbox-backdrop-color` | `#000` | Colour of the background |
+| `--zenlightbox-backdrop-opacity` | `0.9` | Opacity of the background |
+| `--zenlightbox-color` | `#fff` | Text and icons |
+| `--zenlightbox-font-family` | `inherit` | Font of all text |
+| `--zenlightbox-font-size` | `0.875rem` | Size of all text |
+| `--zenlightbox-line-height` | `1.5` | Line height of all text |
+| `--zenlightbox-edge` | `16px` | Distance of the controls from the edge of the viewport; a larger safe area of the device wins |
+| `--zenlightbox-gap` | `8px` | Space between controls |
+| `--zenlightbox-stage-padding` | `16px` | Margin around the fitted item |
+| `--zenlightbox-media-radius` | `0` | Corner radius of the item |
+| `--zenlightbox-control-size` | `44px` | Width and height of every button |
+| `--zenlightbox-icon-size` | `24px` | Width and height of an icon |
+| `--zenlightbox-control-color` | `var(--zenlightbox-color)` | Colour of the icons |
+| `--zenlightbox-control-background` | `rgb(0 0 0 / 0.5)` | Background of a button |
+| `--zenlightbox-control-background-hover` | `rgb(0 0 0 / 0.8)` | Background of a button on hover and focus |
+| `--zenlightbox-control-radius` | `50%` | Corner radius of a button |
+| `--zenlightbox-focus-color` | `#fff` | Colour of the focus outline |
+| `--zenlightbox-focus-width` | `2px` | Width of the focus outline |
+| `--zenlightbox-focus-offset` | `2px` | Distance of the focus outline |
+| `--zenlightbox-duration` | `250ms` | Length of the fades: open, close, controls, class hooks |
+| `--zenlightbox-easing` | `ease` | Easing of the same fades |
+| `--zenlightbox-loader-size` | `32px` | Size of the loading indicator |
+| `--zenlightbox-loader-color` | `var(--zenlightbox-color)` | Colour of the loading indicator |
+| `--zenlightbox-error-color` | `var(--zenlightbox-color)` | Colour of the error text |
+| `--zenlightbox-counter-color` | `var(--zenlightbox-color)` | Colour of the counter |
+| `--zenlightbox-caption-color` | `var(--zenlightbox-color)` | Colour of the caption |
+| `--zenlightbox-caption-background` | `rgb(0 0 0 / 0.6)` | Background of the caption |
+| `--zenlightbox-caption-max-width` | `65ch` | Largest width of the caption |
+| `--zenlightbox-caption-max-height` | `30vh` | Largest height of the caption before it scrolls |
+| `--zenlightbox-caption-align` | `center` | `text-align` of the caption |
+| `--zenlightbox-thumbnail-size` | `64px` | Width and height of a thumbnail |
+| `--zenlightbox-thumbnail-gap` | `8px` | Space between thumbnails |
+| `--zenlightbox-thumbnail-radius` | `4px` | Corner radius of a thumbnail |
+| `--zenlightbox-thumbnail-opacity` | `0.6` | Opacity of thumbnails that are not current |
+| `--zenlightbox-thumbnail-outline-color` | `#fff` | Outline of the current thumbnail |
+| `--zenlightbox-idle-opacity` | `0` | Opacity of faded controls |
+| `--zenlightbox-video-max-width` | `1280px` | Largest width of a video or a player |
+
+Five more are written by the script and are not meant for themes:
+
+| Property | On | Meaning |
+| :--- | :--- | :--- |
+| `--zenlightbox-scrollbar-width` | `<html>` | Only with `scrollLock: 'root'`; removed at close |
+| `--zenlightbox-media-ratio` | `.zenlightbox-media` | Aspect ratio from the item's `width` and `height` |
+| `--zenlightbox-zoom-scale` | `.zenlightbox-media` | Zoom ratio |
+| `--zenlightbox-zoom-x` | `.zenlightbox-media` | Horizontal offset |
+| `--zenlightbox-zoom-y` | `.zenlightbox-media` | Vertical offset |
+
+### Layout
+
+- The dialog fills the viewport. The stage takes the space that the toolbar, the caption and the thumbnail row leave, so no control lies over a video or a player.
+- `touch-action` is `none` on the stage and `pan-y` on the caption. `overscroll-behavior` is `contain` on the dialog and on the caption.
+- The focus ring is an `outline`, and an icon button has a transparent border, so forced colours draw both.
+- At 320 pixels wide and at a text size of 200 % the toolbar wraps and nothing leaves the viewport.
+- `core.css` holds all the layout a stage needs. The lightbox works on a page that does not load the stylesheet of the slide engine.
+- `src/styles/index.css` starts empty with #1546. #1557 adds `core.css` with fixed values, #1560 adds `tokens.css` and moves the values into custom properties, and each module brings its own file.
+
+## Rules
+
+Every rule has a proof: a check that fails when the rule is broken. A pull request that cannot keep a rule changes this section first, with an entry in the decision log.
+
+### Safety
+
+| Rule | How it is kept | Proof |
+| :--- | :--- | :--- |
+| Text only | A string from outside reaches the page through `setText()`, which sets `textContent`, or as the value of an attribute on a fixed list. A caption that looks like markup becomes one text node. An element is used as it is only when the caller's code hands it over | Lint and build check; unit tests |
+| One address validator | `safeUrl()` checks every media address, and only the text it returns is used. `safeSrcset()` checks each address of a list | Table test; random input |
+| No link in version 1 | The library creates no `<a>` element | Type of `createElement()` |
+| Video players after a press | A frame is created only in the handler of a click on the play button, from a checked ID and constants. Before it nothing is requested from a video host: no thumbnail, no script, no early connection | Unit and browser tests; request count |
+| No storage | No cookie, no local or session storage, no database, no cache | Lint and build check; counts before and after a full run |
+| No request of its own | No telemetry and no fetch. The only requests are the loads of the media elements and, after a press, one player | Lint and build check; request count |
+| Options by known keys | A reader loops over its own list of keys, never over the keys of its input, and copies an own property that passes its check into an object without a prototype. Nothing is merged recursively | Unit tests; random input |
+| Content cannot configure | An attribute gives item fields only. No option, function, element, `blob:` or `data:` address comes from an attribute, and nothing is read from a global, the page address or storage. The one global that is read is the constructor of the slide engine | Unit tests |
+| Styles in the stylesheet | No style element, no `style` attribute and no rule from script. Script sets custom properties only | Lint and build check; strict page |
+| Strict policies | The library runs under the policy below, with Trusted Types and without a Trusted Types policy of its own | Browser test |
+| Limits | Lists, texts and numbers are capped, a load times out, and a wrong number leaves the state unchanged | Unit tests; large galleries |
+| Hostile pages | The real `<body>` and the base address are read through the prototype getters, so an element named `body` or `baseURI` cannot stand in for them | Unit tests; browser test |
+| Content is data | A group name, a type or an index from content is compared through a `Map` or with a fixed list. It is never joined into a selector, a class, an `id` or a property name | Unit tests |
+| Nothing left behind | One `AbortController` per open; every listener, timer, frame request and observer ends at close | Leak check of the unit tests; browser tests |
+
+The policy of the strict demo page:
+
+```
+default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'self';
+frame-src https://www.youtube-nocookie.com https://player.vimeo.com;
+connect-src 'none'; base-uri 'none';
+require-trusted-types-for 'script'; trusted-types 'none'
+```
+
+#### Addresses
+
+`safeUrl( value, purpose, { allowLocal } )` in `src/core/url.ts` never throws. It returns the normalised address, or null. In order:
+
+1. The value is a string.
+2. Trimmed, it has 1 to 2,048 characters.
+3. `new URL()` parses it against the base address of the page.
+4. The protocol is on the list for the purpose.
+5. It has no user name and no password.
+
+| Purpose | Allowed | Also with `allowLocalSources`, for items from code |
+| :--- | :--- | :--- |
+| `image`, `thumb`, `poster` | `http:`, `https:` | `blob:`, and `data:` of the media types `image/png`, `image/jpeg`, `image/gif`, `image/webp`, `image/avif` |
+| `video` | `http:`, `https:` | `blob:` |
+| `track` | `http:`, `https:`; the item reader also requires the page's own origin | nothing more |
+
+- The raw text is never tested with a pattern. The media type of a `data:` address is read from the parsed address and must equal one of the five, so an SVG `data:` address is never accepted.
+- `safeSrcset()` splits a list the way the HTML specification does, so a comma inside an address does not end it. A width matches `^[1-9]\d*w$` and a density `^\d+(\.\d+)?x$`. A list has at most 32 candidates. One bad part drops the list.
+- A rejected address sets nothing, and the item shows the error state.
+
+#### Video hosts
+
+`parseVideoUrl()` requires `http:` or `https:` and a host name that equals one of these. It never looks for a part of a host name.
+
+| Provider | Hosts | Address shapes | ID |
+| :--- | :--- | :--- | :--- |
+| YouTube | `youtube.com`, `www.youtube.com`, `m.youtube.com`, `music.youtube.com`, `youtu.be`, `youtube-nocookie.com`, `www.youtube-nocookie.com` | `/watch?v=ID`, `/embed/ID`, `/shorts/ID`, `/live/ID`, `/v/ID`, and `youtu.be/ID` | `^[A-Za-z0-9_-]{11}$` |
+| Vimeo | `vimeo.com`, `www.vimeo.com`, `player.vimeo.com` | The first path part that is all digits; the hash from `?h=`, else from the next path part. Open, see the [decision log](#decision-log) | ID `^[0-9]{1,12}$`, hash `^[0-9a-f]{6,16}$` |
+
+The player address is built from constants and the checked ID. Nothing of the original address is carried over.
+
+| Provider | Player address | Parameters |
+| :--- | :--- | :--- |
+| YouTube | `https://www.youtube-nocookie.com/embed/{id}` | `autoplay=1`, `playsinline=1`, `rel=0`, and `start` when the item has one |
+| Vimeo | `https://player.vimeo.com/video/{id}` | `autoplay=1`, `dnt=1`, and `h` when the item has a hash |
+
+The frame has a `title`, a fixed `allow` list (`autoplay; encrypted-media; picture-in-picture; fullscreen`), `allowfullscreen` and `referrerpolicy="strict-origin-when-cross-origin"`. It has no `name`. No script of a video host is loaded and no messages are exchanged with the frame, so a player that is blocked cannot be noticed.
+
+#### Limits
+
+| Constant in `src/core/constants.ts` | Value | Effect |
+| :--- | :--- | :--- |
+| `MAX_URL_LENGTH` | 2048 | A longer address is rejected |
+| `MAX_SRCSET_CANDIDATES` | 32 | A longer `srcset` is dropped |
+| `MAX_ITEMS` | 2000 | Further items are dropped with one warning |
+| `MAX_CAPTION_LENGTH` | 5000 | Longer text is cut |
+| `MAX_ALT_LENGTH` | 1000 | Longer text is cut |
+| `MAX_LABEL_LENGTH` | 300 | A longer label gives the default |
+| `MAX_SIZES_LENGTH` | 500 | A longer `sizes` is dropped |
+| `MIN_SLIDESHOW_INTERVAL` | 1000 | Lowest `slideshowInterval`, in ms |
+| `LOADER_DELAY` | 300 | Time before the loading indicator shows, in ms |
+| `CLOSE_TIMEOUT` | 1000 | Longest wait for the closing animation, in ms |
+| `ANNOUNCE_DELAY` | 150 | Delay of a message to the live region, in ms |
+| `THUMBNAIL_WINDOW` | 30 | Thumbnail buttons on each side of the current one |
+| `THUMBNAILS_MIN_HEIGHT` | 480 | Below this viewport height the row starts hidden |
+| `PAN_STEP` | 80 | Pixels per pan button or arrow key press |
+| `WHEEL_ZOOM_RATE` | 0.002 | Wheel |
+| `PINCH_ZOOM_RATE` | 0.01 | Trackpad pinch |
+| `ZOOM_SETTLE_DELAY` | 150 | End of a wheel or trackpad gesture, in ms |
+| `MAX_VIDEO_SOURCES` | 8 | Files of one video item |
+| `MAX_VIDEO_TRACKS` | 16 | Tracks of one video item |
+
+The constants of the touch gestures come with the route that #1551 chooses.
+
+#### Forbidden code
+
+Two gates fail on these: the lint of `src/`, and `scripts/check-build.mjs`, which reads every file in `dist/`. Both match whole names and call forms, so a word inside a label does not trip them.
+
+| Group | Forbidden |
+| :--- | :--- |
+| Markup from strings | `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `document.writeln`, `DOMParser`, `createContextualFragment`, `srcdoc`, `setHTMLUnsafe`, `parseHTMLUnsafe` |
+| Code from strings | `eval`, `new Function`, a string given to `setTimeout` or `setInterval`, `javascript:` |
+| Styles from script | `createElement( 'style' )`, `createElement( 'link' )`, `setAttribute( 'style', … )`, `cssText`, `insertRule`, `adoptedStyleSheets`, `document.styleSheets` |
+| Scripts from script | `createElement( 'script' )`, dynamic `import()`, `importScripts`, `Worker`, `document.currentScript`, `import.meta.url` |
+| Storage | `document.cookie`, `localStorage`, `sessionStorage`, `indexedDB`, `caches` |
+| Requests | `fetch`, `XMLHttpRequest`, `sendBeacon`, `WebSocket`, `EventSource` |
+| Messages and history | `postMessage`, `addEventListener( 'message', … )`, `history.pushState`, `history.replaceState`, `location.hash` |
+| Trusted Types | `trustedTypes`, `createPolicy` |
+| Imports | `swiper`, `@wordpress/…`, an import alias of the plugin |
+| Names | `otherproject`, and the name of the vendored lightbox script |
+| Addresses | Any `http://` or `https://` literal except `https://www.youtube-nocookie.com`, `https://player.vimeo.com` and `http://www.w3.org/2000/svg` |
+
+- Version 1 has no exception. A later issue that needs one names the exact files in both gates and records it here. A comment that switches a rule off is not used.
+- The plugin's own test adds what only the plugin can check: every import in `src/` is relative and stays inside `src/`, no file of the package reaches outside it, and no line of `src/` holds a block name.
+
+### Accessibility
+
+| Rule | How it is kept | Proof |
+| :--- | :--- | :--- |
+| A named modal dialog | A native `<dialog>` opened with `showModal()`, named by the label `dialog`. The browser keeps the page behind inert | Browser tests; scan |
+| Focus in and back | Focus goes to the dialog at open and to the opener at close, see [Focus](#focus) | Unit and browser tests |
+| Only the current slide can be reached | Every other slide has `inert` and `aria-hidden="true"` | |
+| Real buttons of 44 pixels | Each control is a `<button type="button">` with a name and measures at least 44 by 44 CSS pixels | Styles; measured in |
+| A button or key for every gesture | A swipe has the arrows and the arrow keys, a pinch has the zoom buttons and keys, a drag of a zoomed image has the pan buttons and arrow keys. Escape and the close button close | |
+| Single-character keys can be switched off | Option `shortcuts` | Unit tests |
+| One polite live region | `.zenlightbox-live` is the only one. It is empty at open and says one sentence per change. No other element has `aria-live` or a role of status, alert or log | Unit and browser tests; scan |
+| Reduced motion | No animated move, no fade and no automatic start of the slideshow | Browser tests |
+| Forced colours | Every control, the focus ring and the current thumbnail can be seen | Browser tests |
+| Labels from the caller | Every text is a [label](#labels). An empty or wrong value gives the English default, so no control loses its name | Unit tests |
+| Right-to-left | `dir` comes from the option or the page. The stylesheet uses logical properties, the arrow keys follow the direction on the screen, and the engine is told | Unit and browser tests |
+| Large text and small screens | Text at 200 % and a view 320 pixels wide | Browser tests |
+| Contrast | Text and controls meet the WCAG AA ratios over a light and a dark image | Contrast test |
+| Checked by people | Phones and screen readers, with a list and a dated log | |
+
+## Naming
+
+| Thing | Name |
+| :--- | :--- |
+| Display name | ZenLightbox |
+| npm package | `zenlightbox`, unscoped and without a hyphen |
+| Folder | `zenlightbox/` |
+| Global of the classic script | `ZenLightbox`, one frozen object |
+| Built files for a page without a build step | `zenlightbox.min.js`, `zenlightbox.min.css` |
+| Class of the dialog, prefix of classes | `.zenlightbox`, `zenlightbox-…` |
+| Variants of one element | `zenlightbox-…--…`, for example `zenlightbox-arrow--next` |
+| State classes | `is-…` and `has-…`, only on an element that also has a `zenlightbox` class |
+| Attribute, prefix of attributes | `data-zenlightbox`, `data-zenlightbox-…` |
+| Prefix of custom properties | `--zenlightbox-…` |
+| Prefix of the main public types | `ZenLightbox…` |
+| First npm version | `0.1.0` |
+| Git tag of a release | `zenlightbox-vX.Y.Z` |
+| Scope of commits and pull request titles | `zenlightbox` |
+
+| Kind of name | Case |
+| :--- | :--- |
+| Options, methods, label keys, item fields, icon names | lower camel case: `slideDuration`, `goTo`, `zoomLevel` |
+| Events | one lower-case word: `beforeopen` |
+| Classes, attributes, custom properties, toolbar button IDs | kebab-case: `zoom-in` |
+| Modules | one lower-case word, the same for the file, the export and the option key |
+| Types | upper camel case |
+| Constants | upper case with underscores |
+
+What a public name never contains:
+
+- a Swiper parameter, event or class name, or the word "swiper" outside the three places of [The Swiper engine](#the-swiper-engine);
+- the name of a block, `otherproject` or `wp`;
+- a name that another lightbox is known by.
+
+A few short words, such as `loop`, `on` and `update`, are also used by other libraries. They are the plain English word for the thing and were chosen for that reason alone.
+
+## Licence and independence
+
+ZenLightbox is released under the MIT licence. #1546 adds the file `LICENSE` with the standard text and this line:
+
+```
+Copyright (c) 2026 Noruzzaman (https://github.com/noruzzamans)
+```
+
+The plugin in whose repository the library lives stays under GPL-2.0-or-later. The two licences are compatible.
+
+ZenLightbox is an independent implementation. Its authors have had no access to the source code of any commercial lightbox product, and no code, text, artwork or styles were taken from any other lightbox.
+
+The icons are drawn for this project.
+
+## Decision log
+
+"Settled" means decided by the maintainer. "Followed" means that the issues are written to this choice; changing it means editing the issues named. "Open" means that the plan is written down and the answer is still to come.
+
+| Date | Decision | Reason | Alternative | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| 2026-12-25 | The licence is MIT, with the line above | Free to use in any project, and compatible with the licence of the plugin | GPL-2.0-or-later, like the plugin | Settled |
+| 2026-12-25 | The browser floor is Chrome and Edge 110, Firefox 112, Safari 16.4 | Firefox 112 is the first version with `inert`, which keeps Tab out of the slides that are not current | Firefox 110, with a script that keeps Tab out | Settled |
+| 2026-12-25 | The npm name is `zenlightbox` | The registry had no package of that name on this day | A name with a scope | Followed |
+| 2026-12-25 | An event name is one lower-case word: `beforeopen` | The events of the browser are written like that, and there is no doubt about the case | `beforeOpen`, `before-open` | Followed |
+| 2026-12-25 | A listener receives one event object | `preventDefault()` is known to everyone, and a field can be added to `detail` without breaking a listener | Positional arguments, and `return false` to cancel | Followed |
+| 2026-12-25 | A feature is turned on by a flat option key | One flat list of known keys can be checked key by key, and nothing has to be merged | An object of options per feature | Followed |
+| 2026-12-25 | Feature files are called modules | They are ES modules and are imported as such | "Plugins", which has another meaning on a WordPress site; "extensions" | Followed |
+| 2026-12-25 | The global holds the same names as the module exports | One set of documents serves both builds, and an example can move from one to the other | A global that is itself the function | Followed |
+| 2026-12-25 | The word "swiper" is public in three places only | The engine can be replaced without a change of any other name | Options that pass through to the slide engine | Followed |
+| 2026-12-25 | A native modal `<dialog>` with a replaceable stage engine | The browser gives the top layer, the inert page and Escape. The engine starts with a slider that sites already load, and can change later | A `div` with a script for focus and stacking; a track of its own from the first day | Followed |
+| 2026-12-25 | Swiper is an optional peer dependency from 14 on, and its constructor is handed over | One copy on the page, nothing bundled twice, and no import in the package | A dependency; a bundled copy | Followed |
+| 2026-12-25 | A module is set up at every open and taken down at every close | Nothing is left on the page while the lightbox is closed | Set-up once per instance | Followed |
+| 2026-12-25 | The classic script starts with all nine modules and the Swiper engine; the module build starts with none | A page without a build step works with one call, and a bundler takes only what is imported | The same defaults in both | Followed |
+| 2026-12-25 | The close button stands alone and cannot be removed | A visitor can always leave | A toolbar button like the others | Followed |
+| 2026-12-25 | Escape, a click on the background and the arrow keys work by default, `loop` is on, and focus returns to the opener | What visitors expect of a gallery and what the vendored lightbox script does; the focus return follows the dialog pattern | `loop` off; focus to the item shown last | Followed |
+| 2026-12-25 | No option comes from an attribute | Text that an author can write must not configure the script | An attribute with JSON | Followed |
+| 2026-12-25 | Two links of a group with one address are one item | A looping slider copies its slides | Every link is an item | Followed |
+| 2026-12-25 | Unit tests run in Vitest with jsdom, bans in ESLint, browser tests in Playwright, random input with `fast-check` | See [Tools](#tools) | The plugin's own test and lint set-up, which would tie the package to the repository | Followed |
+| 2026-12-25 | No CommonJS build | See [Build outputs](#build-outputs) | Both formats | Followed |
+| 2026-12-25 | Touch zoom takes route A or route B | Only a run on real phones can tell | Version 1 without touch zoom | Open |
+| 2026-12-25 | `--zenlightbox-font-size` is `0.875rem` | It follows the size the visitor chose. A theme that makes the root size smaller makes this text smaller too, so #1560 measures it | `0.875em` | Open |
+| 2026-12-25 | The focus outline stays white and is drawn against the dark face of the button | A white outline outside the button is lost over a white image | A second outline colour, which adds a custom property | Open |
+| 2026-12-25 | The stage keeps a height of at least 120 pixels | A proposal; nobody has measured it | A lower number; a lower caption on small screens | Open |
+| 2026-12-25 | The slideshow is off by default and changes every 4 seconds | Nothing moves before the visitor asks for it | On; another interval | Open |
+| 2026-12-25 | The slideshow waits while the mouse is over the stage | A visitor who points at an image looks at it | Wait only over a control; no wait | Open |
+| 2026-12-25 | `video` and `embed` are on by default | An item of that type should show without another option | Off | Open |
+| 2026-12-25 | A Vimeo ID is 1 to 12 digits, taken from the first path part that is all digits | Simple. It reads the wrong number from showcase and album addresses | A short list of address shapes, which the issue recommends | Open |
+| 2026-12-25 | The YouTube player gets no scripting parameter | The library exchanges no messages with a frame | A parameter that allows it | Open |
+| 2026-12-25 | A player frame gets `sandbox` only for a provider that works under it | Nobody has checked yet whether they do | Always; never | Open |
+| 2026-12-25 | The size limits are 15,360 and 3,072 bytes | Set before any build existed | Limits from the measured size | Open |
+| 2026-12-25 | Security reports go to private channels: e-mail and the private reporting form of the repository | A report, its fix and its notice stay in one private place | E-mail only | Open |
+| 2026-12-25 | The npm package contains the source maps | They help a developer who debugs | No maps, which makes the package smaller | Open |
+| 2026-12-25 | The first publish on npm is version `0.1.0` | One path for every release | A placeholder version before it | Open |
+| 2026-12-25 | With the thumbnail row above the item, a later choice, the element order follows the eye | A focus order that differs from the visual order confuses keyboard users | The order of version 1 | Open |
+| 2026-12-25 | The built-in engine, once it exists, becomes the default in both builds | The first example of the README then works with one import | No default in the module build | Open |
+
+An issue that settles an open entry adds a new line with its date and leaves the old one in place.
+
+## Phone check of touch zoom
+
+Not run yet.
