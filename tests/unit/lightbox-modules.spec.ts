@@ -2,6 +2,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ModuleApi } from '../../src/core/module.js';
 import { PROVIDED_METHODS } from '../../src/core/module.js';
+import { caption } from '../../src/modules/caption.js';
+import { counter } from '../../src/modules/counter.js';
+import { thumbnails } from '../../src/modules/thumbnails.js';
+import type { EngineFactory } from '../../src/engines/engine.js';
 import { createLightbox } from '../../src/index.js';
 import type { RenderedItem, ZenLightboxOptions } from '../../src/index.js';
 import { dialogs, useDialog } from './helpers/dialog.js';
@@ -360,6 +364,175 @@ describe( 'the api', () => {
 		] );
 		lightbox.goTo( 1 );
 		expect( seen ).toHaveLength( 9 );
+		lightbox.destroy();
+	} );
+} );
+
+describe( 'a list given in a `settle` listener', () => {
+	const titled = ( names: string ) =>
+		list( names ).map( ( item ) => ( { ...item, caption: item.src } ) );
+	const text = ( selector: string ) =>
+		document.querySelector( selector )?.textContent;
+
+	// jsdom has neither.
+	beforeEach( () => {
+		Object.assign( Element.prototype, { scrollTo() {} } );
+		vi.stubGlobal(
+			'ResizeObserver',
+			class {
+				observe() {}
+				disconnect() {}
+			}
+		);
+	} );
+	afterEach( () => {
+		Reflect.deleteProperty( Element.prototype, 'scrollTo' );
+		vi.unstubAllGlobals();
+	} );
+
+	function show() {
+		const lightbox = createLightbox( {
+			items: list( 'ab' ),
+			engine: createFakeEngine().factory,
+			modules: [ counter, caption, thumbnails ],
+			caption: true,
+			thumbnails: true,
+		} );
+		const seen: string[] = [];
+		for ( const name of [ 'change', 'settle' ] as const ) {
+			lightbox.on( name, () => void seen.push( name ) );
+		}
+		return { lightbox, seen };
+	}
+
+	it.each( [ 'before', 'after' ] )(
+		'reaches every module, listener added %s open()',
+		( when ) => {
+			const { lightbox, seen } = show();
+			let give = () => lightbox.setItems( titled( 'cde' ) );
+			if ( when === 'before' ) {
+				lightbox.on( 'settle', () => give() );
+			}
+			lightbox.open();
+			if ( when === 'after' ) {
+				lightbox.on( 'settle', () => give() );
+			}
+			seen.length = 0;
+			lightbox.goTo( 1 );
+			expect( text( '.zenlightbox-counter' ) ).toBe( '2 of 3' );
+			expect( text( '.zenlightbox-caption' ) ).toContain( '/d.jpg' );
+			expect(
+				document.querySelectorAll( '.zenlightbox-thumbnail' )
+			).toHaveLength( 3 );
+			const { classList } = dialogs()[ 0 ]!;
+			expect( classList.contains( 'has-caption-row' ) ).toBe( true );
+			// No public event of its own for the modules.
+			expect( seen ).toEqual( [ 'change', 'settle' ] );
+
+			// And back to a list without a caption.
+			give = () => lightbox.setItems( list( 'fgh' ) );
+			lightbox.goTo( 2 );
+			expect( text( '.zenlightbox-caption' ) ).toBeFalsy();
+			expect( classList.contains( 'has-caption-row' ) ).toBe( false );
+			lightbox.destroy();
+		}
+	);
+
+	it( 'does not reach a session that the listener opened', async () => {
+		let calls = 0;
+		const { lightbox } = create( {
+			a: { setup: ( api ) => void api.on( 'settle', () => calls++ ) },
+		} );
+		lightbox.open();
+		const off = lightbox.on( 'settle', () => {
+			off();
+			lightbox.setItems( list( 'de' ) );
+			lightbox.close();
+			lightbox.open();
+			calls = 0;
+		} );
+		lightbox.goTo( 1 );
+		await later();
+		expect( calls ).toBe( 0 );
+		lightbox.destroy();
+	} );
+
+	it( 'reaches the modules of a session that the listener opened before', async () => {
+		const { lightbox } = show();
+		lightbox.open();
+		const off = lightbox.on( 'settle', () => {
+			off();
+			lightbox.close();
+			lightbox.open( 1 );
+			lightbox.setItems( titled( 'cde' ) );
+		} );
+		lightbox.goTo( 1 );
+		await later();
+		expect( text( '.zenlightbox-counter' ) ).toBe( '2 of 3' );
+		expect( text( '.zenlightbox-caption' ) ).toContain( '/d.jpg' );
+		lightbox.destroy();
+	} );
+
+	it( 'does not end a move that the listener started after it', async () => {
+		const factory: EngineFactory = ( ...args ) => {
+			const engine = createFakeEngine().factory( ...args );
+			const on = engine.on.bind( engine );
+			// The `change` comes at once, the `settle` in a later task.
+			return Object.assign( engine, {
+				on: ( ( type, handler ) =>
+					on( type, ( detail ) => {
+						if ( type === 'settle' ) {
+							setTimeout( () => handler( detail ) );
+						} else {
+							handler( detail );
+						}
+					} ) ) as typeof engine.on,
+			} );
+		};
+		const seen: string[] = [];
+		const { lightbox } = create(
+			{
+				a: {
+					setup( api ) {
+						api.on( 'change', () => void seen.push( 'change' ) );
+						api.on( 'settle', () => void seen.push( 'settle' ) );
+					},
+				},
+			},
+			{ engine: factory }
+		);
+		lightbox.open();
+		await later();
+		const off = lightbox.on( 'settle', () => {
+			off();
+			lightbox.setItems( list( 'def' ) );
+			lightbox.goTo( 2 );
+		} );
+		seen.length = 0;
+		lightbox.goTo( 1 );
+		await later();
+		await later();
+		expect( seen ).toEqual( [ 'change', 'settle', 'change', 'settle' ] );
+		lightbox.destroy();
+	} );
+
+	it( 'ends for a listener and a module that always give one', () => {
+		let calls = 0;
+		const { lightbox, log } = create( {
+			a: {
+				setup( api ) {
+					api.on( 'settle', () => {
+						calls++;
+						api.lightbox.setItems( list( 'de' ) );
+					} );
+				},
+			},
+		} );
+		lightbox.open();
+		lightbox.on( 'settle', () => lightbox.setItems( list( 'fg' ) ) );
+		log.length = 0;
+		lightbox.goTo( 1 );
+		expect( calls ).toBeLessThan( 4 );
 		lightbox.destroy();
 	} );
 } );

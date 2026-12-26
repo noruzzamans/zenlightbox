@@ -115,6 +115,8 @@ export function createCore( options?: ZenLightboxOptions ) {
 	let isOpening = false;
 	let isDestroyed = false;
 	let isSettling = false;
+	/** The open whose modules have not been told of a list from a `settle` listener. */
+	let untold: Session | null = null;
 
 	/** Takes the dialog away and tells the listeners. */
 	function finish() {
@@ -242,6 +244,8 @@ export function createCore( options?: ZenLightboxOptions ) {
 		const item = items[ index ]!;
 		// A listener may move on, or close this one and open the next.
 		const announcer = session?.announcer;
+		// The modules hear of the list with this move, and its `settle` follows.
+		untold = null;
 		emitter.emit( 'change', { index, previousIndex, item, cause } );
 		announcer?.tellChange( cause );
 	}
@@ -250,6 +254,15 @@ export function createCore( options?: ZenLightboxOptions ) {
 		const before = isSettling;
 		isSettling = true;
 		emitter.emit( 'settle', { index, item: items[ index ]! } );
+		// A module that ran before the listener still shows the old list.
+		// shortcut: a module that gives a list in this call is not followed, a
+		// second round when a module needs that.
+		if ( ! before ) {
+			if ( untold && untold === session ) {
+				untold.modules.settle( { index, item: items[ index ]! } );
+			}
+			untold = null;
+		}
 		isSettling = before;
 	}
 
@@ -286,13 +299,12 @@ export function createCore( options?: ZenLightboxOptions ) {
 		}
 		// Not when a listener went on from here. And a `settle` listener that
 		// gives a list each time must not call itself for ever.
-		if (
-			session === current &&
-			items === list &&
-			index === next &&
-			( isChanged || ! isSettling )
-		) {
-			tellSettle();
+		if ( session === current && items === list && index === next ) {
+			if ( isChanged || ! isSettling ) {
+				tellSettle();
+			} else {
+				untold = current;
+			}
 		}
 	}
 
