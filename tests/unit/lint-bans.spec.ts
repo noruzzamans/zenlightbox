@@ -153,11 +153,6 @@ const FORBIDDEN: Record< string, string[] > = {
 		"export * from '@wordpress/i18n';",
 		"import a from '@Carousel/a';",
 	],
-	Names: [
-		"use( 'OtherProject' );",
-		'const otherprojectOptions = {};',
-		`use( '${ 'other' + 'Project' }' );`,
-	],
 	Addresses: [
 		"use( 'https://example.com/' );",
 		"use( 'HTTP://example.com/' );",

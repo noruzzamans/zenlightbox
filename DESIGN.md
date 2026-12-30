@@ -22,15 +22,14 @@ ZenLightbox opens images, videos and elements of a page in a large view on top o
 
 The library stands alone:
 
-- It reads nothing outside its own folder, `zenlightbox/`.
-- It imports nothing from the plugin whose repository it lives in, from WordPress or from a block.
+- It reads nothing outside its own repository.
+- It imports nothing from a project that uses it.
 - It has no runtime dependency. The slide engine it needs in version 1 is handed over by the caller.
 
-Status: design. No code exists yet. The record was started on 2026-12-25, before the first line of code.
+Status: built, and not yet published. The record was started on 2026-12-25, before the first line of code.
 
 How to read and change this record:
 
-- A number such as #1557 is an issue of the project's tracker. In a table, the column "Added by" names the issue whose pull request adds the name.
 - A name becomes binding when the issue that adds it merges. A pull request that adds, changes or removes a public name changes this file in the same pull request.
 - Every choice between two ways gets a dated entry in the [decision log](#decision-log). An entry marked "open" describes the plan, not a settled answer.
 - "Public" means that a page author or an npm user may rely on it. "Internal" means that only code inside the package uses it; it is not exported.
@@ -39,56 +38,56 @@ How to read and change this record:
 
 ### Basics
 
-| ID | What version 1 does | Delivered by |
-| :--- | :--- | :--- |
-| A1 | A page opens the lightbox from links in a container or from a list in code, at any item, and is told when it closes | |
-| A2 | Links that are added later, or copied by a looping slider, work without a refresh call, and no image appears twice | |
-| A3 | A listener can stop the lightbox before it opens | |
-| A4 | An image fits the screen with a margin and is fitted again after a resize or a rotation | |
-| A5 | The visitor moves with two buttons and the arrow keys and leaves with Escape; the gallery wraps around by default | |
-| A6 | The visitor moves between items with a swipe or a mouse drag | |
-| A7 | A counter shows the position | |
-| A8 | A button enters fullscreen; it is absent where the browser has none, and closing leaves fullscreen | |
-| A9 | A close button is always there; a click on the empty stage closes too, unless that is switched off | |
-| A10 | Only the current item and its neighbours are loaded, or the current one alone | |
-| A11 | A slow item shows an indicator; an item that fails shows a translated message | |
-| A12 | The type of an item is found without a request and without storage | |
-| A13 | The page behind does not scroll, jump or shift | |
-| A14 | Focus moves into the lightbox and back to the element that opened it | |
-| A15 | Video files, YouTube, Vimeo and elements built by the caller are items; a player starts after a press and stops on a change of item | |
-| A16 | The library is one script and one stylesheet of known size, loaded only by pages that use a lightbox | |
+| ID | What version 1 does |
+| :--- | :--- |
+| A1 | A page opens the lightbox from links in a container or from a list in code, at any item, and is told when it closes |
+| A2 | Links that are added later, or copied by a looping slider, work without a refresh call, and no image appears twice |
+| A3 | A listener can stop the lightbox before it opens |
+| A4 | An image fits the screen with a margin and is fitted again after a resize or a rotation |
+| A5 | The visitor moves with two buttons and the arrow keys and leaves with Escape; the gallery wraps around by default |
+| A6 | The visitor moves between items with a swipe or a mouse drag |
+| A7 | A counter shows the position |
+| A8 | A button enters fullscreen; it is absent where the browser has none, and closing leaves fullscreen |
+| A9 | A close button is always there; a click on the empty stage closes too, unless that is switched off |
+| A10 | Only the current item and its neighbours are loaded, or the current one alone |
+| A11 | A slow item shows an indicator; an item that fails shows a translated message |
+| A12 | The type of an item is found without a request and without storage |
+| A13 | The page behind does not scroll, jump or shift |
+| A14 | Focus moves into the lightbox and back to the element that opened it |
+| A15 | Video files, YouTube, Vimeo and elements built by the caller are items; a player starts after a press and stops on a change of item |
+| A16 | The library is one script and one stylesheet of known size, loaded only by pages that use a lightbox |
 
 ### Features
 
-| ID | What version 1 does | Delivered by |
-| :--- | :--- | :--- |
-| B1 | Captions come from an attribute or from code, and their text can be selected | |
-| B2 | A row of thumbnails follows the item, marks videos and can be shown and hidden | |
-| B3 | An image is zoomed with buttons, a click, the wheel, keys and fingers, and is moved while zoomed; the zoom stops where the file has no more detail | #1575; touch: |
-| B4 | A slideshow with a play and pause button, an interval and Space as its key | |
-| B5 | A page adds its own buttons to the toolbar | |
-| B6 | The built-in buttons can get another icon, another text, another order, or be left out | |
-| B7 | State classes let a page animate the first load of an item and a change of item | |
-| B8 | The controls fade when nothing happens; the caption stays | |
-| B9 | A listener is told about every change of item | |
+| ID | What version 1 does |
+| :--- | :--- |
+| B1 | Captions come from an attribute or from code, and their text can be selected |
+| B2 | A row of thumbnails follows the item, marks videos and can be shown and hidden |
+| B3 | An image is zoomed with buttons, a click, the wheel, keys and fingers, and is moved while zoomed; the zoom stops where the file has no more detail |
+| B4 | A slideshow with a play and pause button, an interval and Space as its key |
+| B5 | A page adds its own buttons to the toolbar |
+| B6 | The built-in buttons can get another icon, another text, another order, or be left out |
+| B7 | State classes let a page animate the first load of an item and a change of item |
+| B8 | The controls fade when nothing happens; the caption stays |
+| B9 | A listener is told about every change of item |
 
 ### Accessibility, safety and robustness
 
-| ID | What version 1 does | Delivered by |
-| :--- | :--- | :--- |
-| C1 | The lightbox is a native modal dialog with a name, and its controls are real buttons with names | |
-| C2 | Focus stays inside, the page behind is inert, and focus returns to the opener or to a fallback | |
-| C3 | A screen reader hears one polite sentence per change | |
-| C4 | Everything works from the keyboard, every gesture has a button, and targets are large enough | |
-| C5 | Reduced motion, forced colours, text at 200 % and a screen 320 pixels wide are supported | |
-| C6 | All text comes from labels, and right-to-left pages work | |
-| C7 | Every string is written as text; nothing is parsed as markup | |
-| C8 | One validator checks every media address; attributes can only give `http:` and `https:` | |
-| C9 | A YouTube or Vimeo player is built from a checked ID on a fixed host, and nothing is requested before the press | |
-| C10 | The library runs under a strict content security policy with Trusted Types, and has no storage, no telemetry and no request of its own | |
-| C11 | Options are read by known keys, numbers are bounded, lists are capped, loads time out, and one broken gallery does not break another | |
-| C12 | `destroy()` leaves nothing behind, and several galleries live on one page | |
-| C13 | `srcset`, `sizes`, `width` and `height` are accepted, and each address in them is checked | |
+| ID | What version 1 does |
+| :--- | :--- |
+| C1 | The lightbox is a native modal dialog with a name, and its controls are real buttons with names |
+| C2 | Focus stays inside, the page behind is inert, and focus returns to the opener or to a fallback |
+| C3 | A screen reader hears one polite sentence per change |
+| C4 | Everything works from the keyboard, every gesture has a button, and targets are large enough |
+| C5 | Reduced motion, forced colours, text at 200 % and a screen 320 pixels wide are supported |
+| C6 | All text comes from labels, and right-to-left pages work |
+| C7 | Every string is written as text; nothing is parsed as markup |
+| C8 | One validator checks every media address; attributes can only give `http:` and `https:` |
+| C9 | A YouTube or Vimeo player is built from a checked ID on a fixed host, and nothing is requested before the press |
+| C10 | The library runs under a strict content security policy with Trusted Types, and has no storage, no telemetry and no request of its own |
+| C11 | Options are read by known keys, numbers are bounded, lists are capped, loads time out, and one broken gallery does not break another |
+| C12 | `destroy()` leaves nothing behind, and several galleries live on one page |
+| C13 | `srcset`, `sizes`, `width` and `height` are accepted, and each address in them is checked |
 
 ### After version 1
 
@@ -96,7 +95,7 @@ These wait. Their names are listed under [Names held for later versions](#names-
 
 | What waits |
 | :--- |
-| Checking, packing and publishing the package on npm, and a procedure for moving it to its own repository |
+| Checking, packing and publishing the package on npm |
 | Opening from, and closing to, the place of the image on the page |
 | The open item in the page address |
 | A checked link helper, a download button and a share button |
@@ -396,7 +395,7 @@ Methods:
 | `toggleSlideshow( force )` | Plays or pauses. True when the state changed |
 | `toggleThumbnails( force )` | Shows or hides the thumbnail row. True when the state changed |
 
-The last seven belong to modules. They are on the instance from #1566 on, and each returns false until its module is set up and provides the behaviour.
+The last seven belong to modules. Each returns false until its module is set up and provides the behaviour.
 
 ### Focus
 
@@ -629,7 +628,7 @@ type OptionSpec =
 | `video` | on | none | item type `video` |
 | `embed` | on | none | item types `youtube` and `vimeo` |
 
-The table is in the order of `allModules`, which is also the order of set-up. `allModules` is a frozen array. It exists from #1567 on; each module's issue adds its line.
+The table is in the order of `allModules`, which is also the order of set-up. `allModules` is a frozen array.
 
 Not modules, but part of the core: the close button, the arrows, the toolbar itself, image and element items, the live region, the loading indicator, the error state and the class hooks.
 
@@ -696,7 +695,6 @@ interface RenderedItem {
 }
 ```
 
-- #1566 defines `ModuleApi`. #1568 adds `addButton` and `elements.toolbar`, #1569 adds `announce`, and #1577 adds the state `zooming`.
 - `setState` writes a state class on the dialog: `is-…` for the first five names, `has-…` for `caption`, `captionRow`, `tightPlayer` and `thumbnails`.
 - `addRegion` puts the element after the arrows, in the fixed order `overlay`, `caption`, `thumbnails`.
 - A handler added with `onKey` returns true when it handled the key. Handlers added later run first, so a module's keys come before the keys of the core.
@@ -796,7 +794,7 @@ These names are planned and must not be used for anything else. None of them exi
 | Names |
 | :--- |
 | option `openFromOpener`; classes `is-from-opener`, `zenlightbox-transition-image`; properties `--zenlightbox-transition-left`, `--zenlightbox-transition-top`, `--zenlightbox-transition-width`, `--zenlightbox-transition-height` |
-| option `viewTransition`; transition name `zenlightbox-opener`. Only if that issue adopts them |
+| option `viewTransition`; transition name `zenlightbox-opener`. |
 | field `group` of the second argument of `open()` and of the detail of `beforeopen` and `open` |
 | module and option `address` |
 | function `followAddress`; method `openGroup()` of `GalleryBinding` |
@@ -822,7 +820,8 @@ zenlightbox/
 ├── CONTRIBUTING.md
 ├── DESIGN.md                          This file
 ├── LICENSE                            MIT
-├── .gitignore                         dist/, node_modules/, test output
+├── .github/workflows/ci.yml           Every check, on each pull request
+├── .gitignore, .nvmrc                 dist/, node_modules/, test output; the Node version
 ├── tsconfig.json                      Strict type check of src/; writes declarations only
 ├── eslint.config.mjs                  Lint rules with the bans
 ├── vitest.config.ts                   Unit tests: jsdom, tests/unit/**/*.spec.ts only
@@ -884,7 +883,7 @@ zenlightbox/
 ```
 
 - `idle` has no stylesheet of its own: its rules are in `core.css` and its property is in `tokens.css`. `fullscreen` needs none.
-- No folder of the package is named `test` or `__tests__`, and no file `test.*` or `*.test.*`. The plugin's root unit test run collects those names, and it must not see the package.
+- No folder of the package is named `test` or `__tests__`, and no file `test.*` or `*.test.*`. A project that keeps a copy of the package in its tree would collect them as its own tests.
 - Files that come after version 1 are named in their issues.
 
 ### Manifest
@@ -930,7 +929,6 @@ zenlightbox/
 }
 ```
 
-- #1546 writes the manifest with `build`, `typecheck`, `test` and `prepack`, and adds `repository` with `directory` set to `zenlightbox`. #1549 adds `lint` and `check:build`, #1550 adds `serve` and `test:browser`, #1604 adds `size` and `sizeBudget`.
 - `typecheck` runs twice: over the source, and through `tests/tsconfig.json` over the tests and the scripts, which may use Node.
 - `serve` offers `demo/`, `dist/`, `tests/fixtures/` and the two bundle files of Swiper, on `127.0.0.1` and port 9410. `ZENLIGHTBOX_PORT` sets another port; a port that is taken stops it. `test:browser` starts the same server, and `ZENLIGHTBOX_CHANNEL=chrome` runs it in the installed Chrome.
 - `prepack` is the only lifecycle script. There is no `prepare`, `install` or `postinstall`, so installing the package runs nothing.
@@ -965,7 +963,7 @@ zenlightbox/
 | Firefox | 112 | `firefox112` |
 | Safari | 16.4 | `safari16.4` |
 
-Firefox 112 is the first version with the `inert` attribute, which #1561 sets on the slides that are not current. In Firefox 110 and 111 the lightbox opens and works. The attribute is ignored there, so Tab can reach a control inside a neighbouring item; `aria-hidden` still applies.
+Firefox 112 is the first version with the `inert` attribute, which is set on the slides that are not current. In Firefox 110 and 111 the lightbox opens and works. The attribute is ignored there, so Tab can reach a control inside a neighbouring item; `aria-hidden` still applies.
 
 The stylesheet uses nothing these browsers lack: no native nesting, no `:has()` and no `color-mix()`.
 
@@ -976,7 +974,7 @@ The stylesheet uses nothing these browsers lack: no native nesting, no `:has()` 
 | TypeScript | Type check and `.d.ts` files | The types are part of the public interface and are written from the source. Version 6.0, see the [decision log](#decision-log) |
 | esbuild | JavaScript and CSS | One fast tool for both builds and the stylesheets, with a target per browser |
 | `postcss` | Reads the stylesheets in the unit test of the [style rules](#custom-properties) | A search in the text cannot tell a selector from a value. It was there already as a dependency of Vitest, and nothing of it is in the build |
-| Vitest with jsdom | Unit tests | Runs TypeScript and ES modules without a separate compile step, and takes only the paths it is given, so it stays apart from the plugin's own test run |
+| Vitest with jsdom | Unit tests | Runs TypeScript and ES modules without a separate compile step, and takes only the paths it is given |
 | ESLint | The bans of [Forbidden code](#forbidden-code) | Reads code and not text, so a word inside a label cannot trip it. Its core rules can express most bans |
 | Playwright | Browser tests | One interface for Chromium, Firefox and WebKit. The repository already uses it, so the same browser downloads serve both |
 | `@axe-core/playwright` | Automatic accessibility scan | Runs inside the browser tests, on every state of the dialog |
@@ -1075,7 +1073,7 @@ type SwiperConstructor = new ( element: HTMLElement, options: Record<string, unk
 - When no constructor is given, the engine reads `globalThis.Swiper` once, at mount, and uses it only when it is a function. This serves the classic script. Without a constructor `mount()` fails, `open()` returns false and the page is as before.
 - The word "swiper" is public in three places only: the import path `zenlightbox/engines/swiper`, the function `swiperEngine` and its key `Swiper`.
 
-What it sets (#1562 checks each against the documentation of the engine or its real behaviour):
+What it sets:
 
 | Parameter | Value | Why |
 | :--- | :--- | :--- |
@@ -1157,7 +1155,7 @@ interface ZoomController {
 - The library's own controller writes `--zenlightbox-zoom-scale`, `--zenlightbox-zoom-x` and `--zenlightbox-zoom-y`; the stylesheet turns them into one `transform`.
 - While the ratio is above 1 the track does not follow a drag, unless the image is pulled past its edge. The zoom resets on `change`, when the slide changes size, and at close.
 
-Touch (pinch, one-finger pan, double tap) is the library's own work, route B of the two that #1551 compared: #1579, #1580 and #1581 build it in `src/zoom/pinch.ts`, on the library's own controller. A pan that begins at the edge of the image hands the finger over to the track. The zoom of the engine, route A, stays off. [Phone check of touch zoom](#phone-check-of-touch-zoom) has the reason.
+Touch (pinch, one-finger pan, double tap) is the library's own work, route B of the two that were compared. It is in `src/zoom/pinch.ts`, on the library's own controller. A pan that begins at the edge of the image hands the finger over to the track. The zoom of the engine, route A, stays off. [Phone check of touch zoom](#phone-check-of-touch-zoom) has the reason.
 
 - `reduceGesture( state, input )` makes every decision and touches nothing. `createPinchRecognizer()` gives it the pointer events of the stage and carries out what it says, one write in each frame.
 - The first two fingers on the stage are the pinch; a third does not count. A mouse and a pen never pinch.
@@ -1589,8 +1587,8 @@ They stop a mistake, not somebody who hides a call on purpose. What neither can 
 | Requests | `fetch`, `fetchLater`, `XMLHttpRequest`, `sendBeacon`, `WebSocket`, `EventSource`, `WebTransport`, `RTCPeerConnection` |
 | Messages and history | `postMessage`, `addEventListener( 'message', … )`, `onmessage`, `BroadcastChannel`, `history.pushState`, `history.replaceState`, `location.hash` |
 | Trusted Types | `trustedTypes`, `createPolicy` |
-| Imports | `swiper`, `@wordpress/…`, an import alias of the plugin |
-| Names | `otherproject`, and the name of the vendored lightbox script. `swiper-` in `dist/index.js` and `dist/zenlightbox.min.js`, and any `swiper` in `dist/index.d.ts` |
+| Imports | `swiper`, `@wordpress/…`, a path alias such as `@Name` |
+| Names | `swiper-` in `dist/index.js` and `dist/zenlightbox.min.js`, and any `swiper` in `dist/index.d.ts` |
 | Addresses | Any literal with `http://`, `https://`, `ws://`, `wss://` or `ftp://`, or that starts with `//host`, except `https://www.youtube-nocookie.com`, `https://player.vimeo.com` and `http://www.w3.org/2000/svg` |
 
 - Version 1 has no exception. A later issue that needs one names the exact files in both gates (a block in `eslint.config.mjs`, an entry in `EXCEPTIONS` of `scripts/check-build.mjs`) and records it here. A comment that switches a rule off has no effect in `src/`.
@@ -1599,7 +1597,6 @@ They stop a mistake, not somebody who hides a call on purpose. What neither can 
 - The words `write`, `eval`, `Worker`, `cookie`, `caches` and `fetch` count as a member, a key, a call or a whole string, not inside a sentence. The other names count everywhere.
 - Neither gate follows a value. Not found are: a name that is put together while the script runs; a tag, attribute or event name that reaches the call through a variable or a helper, such as `const type = 'message'`, except for `style` and `script`, which the lint refuses as a string; a variable that holds a text and is given to a timer; a `style` key handed to `Object.assign()`; the hash read out of `location.href`; and a request that a media element makes for its address. The strict page and the counts of requests and storage test what happens in a browser.
 - A direct write such as `element.style.color = …` is not found either. It is no `style` attribute in the eyes of a content security policy, and an engine works that way.
-- The plugin's own test adds what only the plugin can check: every import in `src/` is relative and stays inside `src/`, no file of the package reaches outside it, and no line of `src/` holds a block name.
 
 ### Accessibility
 
@@ -1626,7 +1623,7 @@ They stop a mistake, not somebody who hides a call on purpose. What neither can 
 | :--- | :--- |
 | Display name | ZenLightbox |
 | npm package | `zenlightbox`, unscoped and without a hyphen |
-| Folder | `zenlightbox/` |
+| Repository | `noruzzamans/zenlightbox` |
 | Global of the classic script | `ZenLightbox`, one frozen object |
 | Built files for a page without a build step | `zenlightbox.min.js`, `zenlightbox.min.css` |
 | Class of the dialog, prefix of classes | `.zenlightbox`, `zenlightbox-…` |
@@ -1636,7 +1633,7 @@ They stop a mistake, not somebody who hides a call on purpose. What neither can 
 | Prefix of custom properties | `--zenlightbox-…` |
 | Prefix of the main public types | `ZenLightbox…` |
 | First npm version | `0.1.0` |
-| Git tag of a release | `zenlightbox-vX.Y.Z` |
+| Git tag of a release | `vX.Y.Z` |
 | Scope of commits and pull request titles | `zenlightbox` |
 
 | Kind of name | Case |
@@ -1651,20 +1648,18 @@ They stop a mistake, not somebody who hides a call on purpose. What neither can 
 What a public name never contains:
 
 - a Swiper parameter, event or class name, or the word "swiper" outside the three places of [The Swiper engine](#the-swiper-engine);
-- the name of a block, `otherproject` or `wp`;
+- the name of a project that uses the library;
 - a name that another lightbox is known by.
 
 A few short words, such as `loop`, `on` and `update`, are also used by other libraries. They are the plain English word for the thing and were chosen for that reason alone.
 
 ## Licence and independence
 
-ZenLightbox is released under the MIT licence. #1546 adds the file `LICENSE` with the standard text and this line:
+ZenLightbox is released under the MIT licence. The file `LICENSE` has the standard text and this line:
 
 ```
 Copyright (c) 2026 Noruzzaman (https://github.com/noruzzamans)
 ```
-
-The plugin in whose repository the library lives stays under GPL-2.0-or-later. The two licences are compatible.
 
 ZenLightbox is an independent implementation. Its authors have had no access to the source code of any commercial lightbox product, and no code, text, artwork or styles were taken from any other lightbox.
 
@@ -1676,7 +1671,7 @@ The icons are drawn for this project.
 
 | Date | Decision | Reason | Alternative | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| 2026-12-25 | The licence is MIT, with the line above | Free to use in any project, and compatible with the licence of the plugin | GPL-2.0-or-later, like the plugin | Settled |
+| 2026-12-25 | The licence is MIT, with the line above | Free to use in any project, also in one under the GPL | GPL-2.0-or-later | Settled |
 | 2026-12-25 | The browser floor is Chrome and Edge 110, Firefox 112, Safari 16.4 | Firefox 112 is the first version with `inert`, which keeps Tab out of the slides that are not current | Firefox 110, with a script that keeps Tab out | Settled |
 | 2026-12-25 | The npm name is `zenlightbox` | The registry had no package of that name on this day | A name with a scope | Followed |
 | 2026-12-25 | An event name is one lower-case word: `beforeopen` | The events of the browser are written like that, and there is no doubt about the case | `beforeOpen`, `before-open` | Followed |
@@ -1690,18 +1685,18 @@ The icons are drawn for this project.
 | 2026-12-25 | A module is set up at every open and taken down at every close | Nothing is left on the page while the lightbox is closed | Set-up once per instance | Followed |
 | 2026-12-25 | The classic script starts with all nine modules and the Swiper engine; the module build starts with none | A page without a build step works with one call, and a bundler takes only what is imported | The same defaults in both | Followed |
 | 2026-12-25 | The close button stands alone and cannot be removed | A visitor can always leave | A toolbar button like the others | Followed |
-| 2026-12-25 | Escape, a click on the background and the arrow keys work by default, `loop` is on, and focus returns to the opener | What visitors expect of a gallery and what the vendored lightbox script does; the focus return follows the dialog pattern | `loop` off; focus to the item shown last | Followed |
+| 2026-12-25 | Escape, a click on the background and the arrow keys work by default, `loop` is on, and focus returns to the opener | What visitors expect of a gallery ; the focus return follows the dialog pattern | `loop` off; focus to the item shown last | Followed |
 | 2026-12-25 | No option comes from an attribute | Text that an author can write must not configure the script | An attribute with JSON | Followed |
 | 2026-12-25 | Two links of a group with one address are one item | A looping slider copies its slides | Every link is an item | Followed |
-| 2026-12-25 | Unit tests run in Vitest with jsdom, bans in ESLint, browser tests in Playwright, random input with `fast-check` | See [Tools](#tools) | The plugin's own test and lint set-up, which would tie the package to the repository | Followed |
+| 2026-12-25 | Unit tests run in Vitest with jsdom, bans in ESLint, browser tests in Playwright, random input with `fast-check` | See [Tools](#tools) | Jest, which needs a separate compile step | Followed |
 | 2026-12-25 | No CommonJS build | See [Build outputs](#build-outputs) | Both formats | Followed |
-| 2026-12-25 | TypeScript stays on 6.0 (`~6.0.3`) | The TypeScript parser that the lint of #1549 needs supports versions below 6.1, and the README test of #1608 needs the compiler interface that version 7 no longer has under the same import | Version 7, once the parser supports it | Followed |
+| 2026-12-25 | TypeScript stays on 6.0 (`~6.0.3`) | The TypeScript parser that the lint needs supports versions below 6.1, and the README test needs the compiler interface that version 7 no longer has under the same import | Version 7, once the parser supports it | Followed |
 | 2026-12-25 | The two gates share one list of names, and the build check is a text search | A name added once counts in both. The lint reads code and sees what stands in a file; the search sees what the minifier put together and what the build added. It has no parser and takes a few milliseconds | A parser for the built files; two lists, which would drift apart | Followed |
 | 2026-12-25 | The lint also covers `scripts/` and `demo/`, with the recommended rules only | They are code that people run. The bans are for `src/`: a script has to read files, and the server has to listen | `src/` and `tests/` only | Followed |
-| 2026-12-25 | Swiper is also a development dependency, at exactly 14.5.0 | The demo pages and browser tests run with the version that the plugin ships. No test compares the two files, because no path may leave the package | A range; a copy of the file; the plugin's own file | Followed |
+| 2026-12-25 | Swiper is also a development dependency, at exactly 14.5.0 | The demo pages and browser tests run with one known version | A range; a copy of the file | Followed |
 | 2026-12-25 | The type of `detail` is read-only, like the object itself | A write fails while the page runs, so the type check should find it first | The plain type, as this record had it | Followed |
 | 2026-12-25 | `OptionSpec` is one form per type | A boolean option with a number as its default is then a type error | One interface with `boolean \| number`, as this record had it | Followed |
-| 2026-12-25 | An entry of the option table is an object with named fields | The reference of #1608 and the random test of #1596 read type, default and range from it. With all 38 planned keys it costs about 60 bytes more with gzip than a list without names | A list such as `[ 'n', 300, 0, 2000 ]` | Followed |
+| 2026-12-25 | An entry of the option table is an object with named fields | The reference in the README and the random test read type, default and range from it. With all 38 planned keys it costs about 60 bytes more with gzip than a list without names | A list such as `[ 'n', 300, 0, 2000 ]` | Followed |
 | 2026-12-25 | The address that comes out has the same limit as the one that comes in | `setUrl()` checks an address that the item reader has already accepted, and must not refuse it | A limit for the text that comes in only | Followed |
 | 2026-12-25 | A density under 0.1, a width of more than five digits and a descriptor of more than 20 characters drop a `srcset` | See [Addresses](#addresses). A density of 0.000001 made an image of 320 pixels 33,554,431 wide, and a width of 19 digits made it 0 | The pattern alone | Followed |
 | 2026-12-25 | The list of items is an array, and a list of nodes is refused | An array is what the type says, and one check answers it. A page that has links uses `bindGallery` | Any object with a `length` | Followed |
@@ -1717,7 +1712,7 @@ The icons are drawn for this project.
 | 2026-12-25 | An observer notices a dialog that the page took away | With `scrollLock: 'root'` the page would stay locked until the next call | `close` with the next call only | Decided |
 | 2026-12-25 | The root lock keeps the place of the scrollbar with `scrollbar-gutter`, and with a padding only where that gives the place away | The gutter also holds elements fixed to the viewport | The padding everywhere | Decided |
 | 2026-12-25 | The root lock hides the overflow of the body where the window takes it from there | The page keeps its place, a sticky element stays, and a theme with `!important` cannot make the page jump | `overflow: visible` on the body: such a theme wins, and the page goes back to the top | Decided |
-| 2026-12-25 | One key listener outside the dialog, on `<html>` | A key without focus goes to the body and scrolled the page. It acts only then, and only while no other modal dialog lies above | Bringing focus back: that is #1565, and a key may come before it | Decided |
+| 2026-12-25 | One key listener outside the dialog, on `<html>` | A key without focus goes to the body and scrolled the page. It acts only then, and only while no other modal dialog lies above | Bringing focus back alone: a key may come before it | Decided |
 | 2026-12-25 | That padding is on the logical end side | Safari draws the scrollbar of a right-to-left page on the left | `padding-right` | Decided |
 | 2026-12-25 | The defaults of the custom properties are on `:where(.zenlightbox)` | A page wins with one class, also when its stylesheet is loaded first | On `.zenlightbox`: the order of the files decides | Decided |
 | 2026-12-25 | The dialog shows its focus ring only when the opener, or what has focus, had one | Safari draws a ring around the whole window after a click | The choice of the browser alone; no ring at all | Decided |
@@ -1749,7 +1744,7 @@ The icons are drawn for this project.
 | 2026-12-25 | A Vimeo address is read by a list of shapes | Showcase and album addresses give the right video. The shapes are the ones in Vimeo's oEmbed documentation, with `/ondemand/`, and `/showcase/`, today's name of an album, and `/manage/videos/`, the address an author sees in their own account | The first path part that is all digits, which reads the wrong number from showcase and album addresses | Followed |
 | 2026-12-25 | The YouTube player gets no scripting parameter | The library exchanges no messages with a frame | A parameter that allows it | Open |
 | 2026-12-25 | A player frame gets `sandbox` only for a provider that works under it | Nobody has checked yet whether they do | Always; never | Open |
-| 2026-12-25 | The size limits are the measured size plus about 2 %: 31,000 and 4,900 bytes. The first was 29,900 until #1756 and 30,000 until #1633. The second was 4,200 until #1752, 4,300 until #1754 and 4,750 until | The first plan of 15,360 and 3,072 bytes was made before any build existed. The script without a single module has 19,177 bytes, so the plan would cost features | The first plan; a round of savings, which found 126 bytes in the source; a second minifier, which saves 1,312 bytes and is one more tool in the build | Decided |
+| 2026-12-25 | The size limits are the measured size plus about 2 %: 31,000 and 4,900 bytes. | The first plan of 15,360 and 3,072 bytes was made before any build existed. The script without a single module has 19,177 bytes, so the plan would cost features | The first plan; a round of savings, which found 126 bytes in the source; a second minifier, which saves 1,312 bytes and is one more tool in the build | Decided |
 | 2026-12-25 | Security reports go to private channels: e-mail and the private reporting form of the repository | A report, its fix and its notice stay in one private place | E-mail only | Open |
 | 2026-12-25 | The npm package contains the source maps | They help a developer who debugs | No maps, which makes the package smaller | Open |
 | 2026-12-25 | The first publish on npm is version `0.1.0` | One path for every release | A placeholder version before it | Open |
@@ -1775,9 +1770,9 @@ An issue that settles an open entry adds a new line with its date and leaves the
 
 ## Phone check of touch zoom
 
-**The route is B:** the library's own gestures. The issues of the way not taken are #1578.
+**The route is B:** the library's own gestures.
 
-**No phone was used.** The three desk checks decided before the phones did. #1551 takes route B when one part of G11 fails in one desktop browser and no parameter of the engine's zoom module fixes it, and that happened.
+**No phone was used.** The three desk checks decided before the phones did. Route B is taken when one part of G11 fails in one desktop browser and no parameter of the engine's zoom module fixes it, and that happened.
 
 ### Desk checks
 

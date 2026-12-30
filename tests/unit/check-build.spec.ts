@@ -14,8 +14,6 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { findForbidden, findModuleLeaks } from '../../scripts/check-build.mjs';
 
-const VENDORED = 'other' + 'Project';
-
 // One entry per row of "Forbidden code" in DESIGN.md: rule and samples, in the
 // shape a minifier leaves them.
 const FORBIDDEN: Record< string, Record< string, string[] > > = {
@@ -160,9 +158,6 @@ const FORBIDDEN: Record< string, Record< string, string[] > > = {
 			'import e from"@Carousel/a"',
 			'@import "swiper/css";',
 		],
-	},
-	Names: {
-		'name of the plugin': [ 'e("OtherProject")', `e("${ VENDORED }")` ],
 	},
 	Addresses: {
 		address: [

@@ -6,7 +6,7 @@
 import js from '@eslint/js';
 import { defineConfig, globalIgnores } from 'eslint/config';
 import ts from 'typescript-eslint';
-import { ADDRESS, NAMES, PLUGIN_NAME, WORDS } from './scripts/check-build.mjs';
+import { ADDRESS, NAMES, WORDS } from './scripts/check-build.mjs';
 
 /**
  * Selects names and texts. A selector cannot hold a slash.
@@ -142,10 +142,6 @@ const forms = [
 		selector:
 			'MemberExpression[computed=true] > BinaryExpression.property[operator="+"] > Literal[value=/\\D/]',
 		message: 'Write the name of a member in one piece.',
-	},
-	{
-		selector: selects( PLUGIN_NAME.source, PLUGIN_NAME.source, 'i' ),
-		message: 'Names: the library does not name the plugin or its parts.',
 	},
 	{
 		selector: selects( '', `${ ADDRESS.source }|^\\/\\/[\\w[]`, 'i' ),

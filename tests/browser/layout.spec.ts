@@ -258,7 +258,7 @@ async function checkLayout( page: Page ) {
 	);
 	// On a stage below 600 pixels the arrows lie over the middle of the sides of
 	// a video file. That is meant: beside it the video would be too small, and the
-	// controls of the browser at its lower edge stay free (#1583).
+	// controls of the browser at its lower edge stay free.
 	const isOverMeant =
 		page.viewportSize()!.width < 600 &&
 		( await part( page, 'video' )
@@ -520,7 +520,7 @@ test( 'the toolbar wraps in a narrow window', async ( { page, baseURL } ) => {
 	await page.setViewportSize( { width: 320, height: 480 } );
 	await loadDemo( page, baseURL! );
 	await openState( page, 'image with a caption' );
-	// Four of the five default ones are enough for it. The fifth is #1571.
+	// Four of the five default ones are enough for it. The fifth is fullscreen.
 	expect(
 		await dialog( page )
 			.locator( '[data-zenlightbox-button]:visible' )

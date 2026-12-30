@@ -174,7 +174,7 @@ const dragTo = ( target: number ) => [
 
 test.beforeEach( ( { page } ) => page.goto( '/demo/index.html' ) );
 
-test( 'the demo serves the version that the plugin has', async ( { page } ) => {
+test( 'the demo serves the version of the development dependency', async ( { page } ) => {
 	expect(
 		await (
 			await page.request.get( '/vendor/swiper/swiper-bundle.min.js' )

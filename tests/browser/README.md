@@ -15,7 +15,7 @@ npm run test:browser -- --project=webkit scroll
 | Every pull request that changes the package, and every push to `main` | Every spec | `journey.spec.ts` |
 | The workflow "ZenLightbox" started by hand | Every spec | Every spec |
 
-Start it by hand on `main` before the first run of the [checks by hand](../../docs/manual-checks.md), before the built files are copied into the plugin, and before each release of the package:
+Start it by hand on `main` before the first run of the [checks by hand](../../docs/manual-checks.md) and before each release of the package:
 
 ```sh
 gh workflow run zenlightbox.yml --ref main

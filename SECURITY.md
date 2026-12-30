@@ -25,7 +25,7 @@ If you are not sure, report it.
 
 ## How to report
 
-**Never in a public issue, discussion or pull request.** Report it in private on the Security tab. Say which version and browser you used, what happens, and how to repeat it.
+**Never in a public issue, discussion or pull request.** Use [Report a vulnerability](https://github.com/noruzzamans/zenlightbox/security/advisories/new) on the Security tab. Only the maintainers see it. Say which version and browser you used, what happens, and how to repeat it.
 
 ## What happens next
 
@@ -34,4 +34,4 @@ If you are not sure, report it.
 - The fix is a patch version with nothing else in it.
 - You are named in the changelog, unless you do not want that.
 
-A project that ships its own copy of the built files gets the fix through its own release. That holds for any project whenever a version of it contains such a copy.
+A project that ships its own copy of the built files gets the fix through its own release.

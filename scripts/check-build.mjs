@@ -98,9 +98,6 @@ export const WORDS = {
 export const ADDRESS =
 	/(?!https:\/\/(?:www\.youtube-nocookie\.com|player\.vimeo\.com)(?![\w.:@-])|http:\/\/www\.w3\.org\/2000\/svg(?![\w/.-]))(?:https?|wss?|ftp):\/\//i;
 
-/** In two parts, so that no file here holds the vendored name as one word. */
-export const PLUGIN_NAME = /otherproject/i;
-
 const QUOTE = '["\'`]';
 // The end of a method name and the start of its arguments: `x(`, `x?.(`, `["x"](`.
 const CALL = `${ QUOTE }?\\]?(?:\\?\\.)?\\(\\s*`;
@@ -234,11 +231,6 @@ const SEARCHES = [
 		pattern: new RegExp(
 			`(?:\\bfrom|\\b(?:import|require)\\s*\\(?|@import\\s+url\\()\\s*${ QUOTE }?(?:swiper|@wordpress|@[A-Z]\\w*)(?:/|${ QUOTE })`
 		),
-	},
-	{
-		group: 'Names',
-		rule: 'name of the plugin',
-		pattern: PLUGIN_NAME,
 	},
 	{
 		group: 'Names',
