@@ -824,7 +824,7 @@ zenlightbox/
 ├── .github/workflows/
 │   ├── ci.yml                         Every check, on each pull request
 │   ├── labels.yml                     Labels of pull requests, and of issues that can start
-│   └── release.yml                    Builds the tarball from a version tag
+│   └── release.yml                    Builds a version from its tag and publishes it
 ├── .gitignore, .nvmrc                 dist/, node_modules/, test output; the Node version
 ├── tsconfig.json                      Strict type check of src/; writes declarations only
 ├── eslint.config.mjs                  Lint rules with the bans
@@ -840,6 +840,7 @@ zenlightbox/
 │   └── size.mjs                       Compares dist/ with the size limits
 ├── docs/
 │   ├── manual-checks.md               Phone and screen reader checks with a log
+│   ├── releasing.md                   How a version gets to npm
 │   └── review-checklist.md            What a reviewer checks
 ├── src/
 │   ├── index.ts                       Entry of the module build
@@ -1776,6 +1777,7 @@ The icons are drawn for this project.
 | 2026-12-25 | A new list ends a player, also when its video is in the new list | The item gets another slide, and a frame that moves in the page loads again | Keeping it, which would ask the video host again without a press | Decided |
 | 2026-12-25 | Touch zoom takes route B, the library's own gestures | With the engine's zoom, a drag at the edge of a zoomed image that does not begin outward never brought the next item, in three browser engines. No parameter changed it in Chrome | Route A, the zoom of the engine | Decided |
 | 2026-12-25 | A pinch cancels a drag through the private marks of the slider | Its parameters `shortSwipes` and `longSwipes` are documented, but the first finger would stay a drag that goes on once the image is fitted again | The two parameters | Decided |
+| 2026-12-31 | `0.1.0` is published by hand, from the tarball that the workflow built. Every later version is published by the workflow | npm accepts a trusted publisher only for a package that exists | A placeholder version; a stored npm token | Decided |
 
 An issue that settles an open entry adds a new line with its date and leaves the old one in place.
 

@@ -51,4 +51,6 @@ The browser tests need the browsers of Playwright. To use the Chrome you have, r
 5. **Say what a person has to check.** A phone or a screen reader needs a step in [docs/manual-checks.md](docs/manual-checks.md). Its log has a date for each check. Never write that something works on a device you did not try.
 6. **Go through [docs/review-checklist.md](docs/review-checklist.md)** when you add or change a feature. The reviewer uses the same list.
 
+How a version gets to npm is in [docs/releasing.md](docs/releasing.md).
+
 A security problem does not belong in an issue or a pull request. [SECURITY.md](SECURITY.md) says where to send it.
