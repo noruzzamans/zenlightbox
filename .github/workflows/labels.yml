@@ -1,0 +1,102 @@
+name: Labels
+
+# Sets the labels that follow from a title, a folder or a closed issue. The
+# rules are in scripts/labels.mjs. No code of a pull request runs here: both
+# events use this file and the scripts of main, and read the rest as data.
+on:
+  # Not pull_request_target, which GitHub blocks in public repositories. The
+  # second run is for a pull request whose title changed in the meantime.
+  workflow_run:
+    workflows: [CI]
+    types: [requested, completed]
+  issues:
+    types: [closed]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.workflow_run.head_sha || github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  pull-request:
+    name: Label the Pull Request
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Checkout Main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Set Type, Area and Size
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const { labelChanges, pullRequestLabels } = await import( `${ process.env.GITHUB_WORKSPACE }/scripts/labels.mjs` );
+            const { owner, repo } = context.repo;
+
+            // The event does not name a pull request from a fork, so look for its commit.
+            const { head_sha } = context.payload.workflow_run;
+            const open = await github.paginate( github.rest.pulls.list, { owner, repo, state: 'open', per_page: 100 } );
+            const pull = open.find( ( { head } ) => head.sha === head_sha );
+            if ( ! pull ) {
+              core.info( `No open pull request ends with ${ head_sha }.` );
+              return;
+            }
+
+            const files = await github.paginate( github.rest.pulls.listFiles, { owner, repo, pull_number: pull.number, per_page: 100 } );
+            const { add, remove } = labelChanges(
+              pull.labels.map( ( { name } ) => name ),
+              pullRequestLabels( pull.title, files )
+            );
+            if ( add.length ) {
+              await github.rest.issues.addLabels( { owner, repo, issue_number: pull.number, labels: add } );
+            }
+            for ( const name of remove ) {
+              await github.rest.issues.removeLabel( { owner, repo, issue_number: pull.number, name } );
+            }
+            core.info( `#${ pull.number }: added ${ add.join( ', ' ) || 'nothing' }, removed ${ remove.join( ', ' ) || 'nothing' }.` );
+
+  unblock:
+    name: Unblock Waiting Issues
+    if: github.event_name == 'issues' && github.event.issue.state_reason == 'completed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout Main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Remove the Label of Issues That Can Start
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const { BLOCKED, waitsFor } = await import( `${ process.env.GITHUB_WORKSPACE }/scripts/labels.mjs` );
+            const { owner, repo } = context.repo;
+            const closed = context.payload.issue.number;
+
+            const blocked = await github.paginate( github.rest.issues.listForRepo, { owner, repo, state: 'open', labels: BLOCKED, per_page: 100 } );
+            for ( const { number, body } of blocked ) {
+              const numbers = waitsFor( body );
+              if ( ! numbers.includes( closed ) ) {
+                continue;
+              }
+              const issues = await Promise.all(
+                numbers.map( ( issue_number ) => github.rest.issues.get( { owner, repo, issue_number } ) )
+              );
+              if ( issues.every( ( { data } ) => data.state_reason === 'completed' ) ) {
+                await github.rest.issues.removeLabel( { owner, repo, issue_number: number, name: BLOCKED } );
+                core.info( `#${ number } can start.` );
+              }
+            }
