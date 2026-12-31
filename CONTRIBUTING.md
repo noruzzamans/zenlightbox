@@ -42,7 +42,7 @@ The browser tests need the browsers of Playwright. To use the Chrome you have, r
 
 ## Make a change
 
-1. **One issue, one pull request.** For something new, open an issue first.
+1. **One issue, one pull request.** For something new, open an issue first. The title of the pull request begins with `fix:`, `feat:`, `docs:`, `perf:`, `refactor:`, `test:`, `build:`, `ci:` or `chore:`, which sets its label.
 2. **Read the part of [DESIGN.md](DESIGN.md) that you change.** It holds the public interface, the [rules](DESIGN.md#rules) and the [names](DESIGN.md#naming). Every class and attribute starts with `zenlightbox`, and every custom property with `--zenlightbox-`. If the design changes, change the document in the same pull request.
 3. **Write a test that fails without your change.**
    - In `tests/unit/*.spec.ts`, whatever needs no real browser.

@@ -822,6 +822,7 @@ zenlightbox/
 ├── LICENSE                            MIT
 ├── .github/workflows/
 │   ├── ci.yml                         Every check, on each pull request
+│   ├── labels.yml                     Labels of pull requests, and of issues that can start
 │   └── release.yml                    Builds the tarball from a version tag
 ├── .gitignore, .nvmrc                 dist/, node_modules/, test output; the Node version
 ├── tsconfig.json                      Strict type check of src/; writes declarations only
@@ -833,6 +834,7 @@ zenlightbox/
 │   ├── check-pack.mjs                 Looks at what the npm package would contain
 │   ├── check-tag.mjs                  Compares a version tag with the manifest and the changelog
 │   ├── draw-fixtures.mjs              Draws the images in tests/fixtures/
+│   ├── labels.mjs                     The rules for the labels
 │   ├── serve.mjs                      Static server for the demo pages
 │   └── size.mjs                       Compares dist/ with the size limits
 ├── docs/
