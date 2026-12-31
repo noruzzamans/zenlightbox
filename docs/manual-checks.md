@@ -185,6 +185,12 @@ Open one bug issue for each step, with the step, the row and the versions. The l
 
 Newest first. An entry is never changed afterwards. A row that nobody did is `not run`, with the reason.
 
+### 2026-12-31, version 0.1.0, commit 868c75f, the same Android phone, zoom
+
+| Row | System and browser | Screen reader | Result | Steps with "no" | Issues | Not run | Remarks |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| D6 | Android 11, Samsung Galaxy A30; the version of the browser was not noted | | `pass` for zoom in general | | | T-21 to T-31 and T-34, one by one | "The large image" on `stress`: two fingers make it larger, and one finger moves it. The person found both in order |
+
 ### 2026-12-31, version 0.1.0, commit 868c75f, a real Android phone
 
 The first real phone. Two steps were done, and a short look at the rest of the page `index`, not the whole list. So the row stays open.
