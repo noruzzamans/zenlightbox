@@ -23,6 +23,10 @@ const labels = {
 	panDown: 'حرّك الصورة إلى الأسفل',
 	panLeft: 'حرّك الصورة إلى اليسار',
 	panRight: 'حرّك الصورة إلى اليمين',
+	showThumbnails: 'إظهار الصور المصغّرة',
+	hideThumbnails: 'إخفاء الصور المصغّرة',
+	enterFullscreen: 'دخول وضع ملء الشاشة',
+	exitFullscreen: 'الخروج من وضع ملء الشاشة',
 };
 
 const makeItems = ( captions ) =>
