@@ -1,0 +1,46 @@
+version: 2
+updates:
+  # The tools. The package itself has no dependency
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: chore
+    labels:
+      - 'focus: ci-cd'
+    groups:
+      tools:
+        patterns:
+          - '*'
+    ignore:
+      # A major version is a decision of its own
+      - dependency-name: '*'
+        update-types:
+          - version-update:semver-major
+      # A minor version of it may change the build output
+      - dependency-name: esbuild
+        update-types:
+          - version-update:semver-minor
+      # The tested version of the peer dependency moves by hand
+      - dependency-name: swiper
+
+  # The actions in the workflows, pinned to a commit
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: ci
+    labels:
+      - 'focus: ci-cd'
+    groups:
+      actions:
+        patterns:
+          - '*'
+    ignore:
+      - dependency-name: '*'
+        update-types:
+          - version-update:semver-major
