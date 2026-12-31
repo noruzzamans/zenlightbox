@@ -1,0 +1,85 @@
+name: Milestone
+
+# Puts a merged pull request, and the issues it closes, into the milestone of
+# the next release: the version in package.json after the merge.
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      number:
+        description: 'Number of a merged pull request'
+        required: true
+        type: number
+
+permissions: {}
+
+jobs:
+  milestone:
+    name: Set the Milestone
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Set the Milestone of the Next Release
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          NUMBER: ${{ inputs.number }}
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+
+            let number = Number( process.env.NUMBER );
+            if ( ! number ) {
+              const { data } = await github.rest.repos.listPullRequestsAssociatedWithCommit( { owner, repo, commit_sha: context.sha } );
+              number = data.find( ( { merge_commit_sha } ) => merge_commit_sha === context.sha )?.number;
+            }
+            if ( ! number ) {
+              core.info( `${ context.sha } is not the merge of a pull request.` );
+              return;
+            }
+            const { data: pull } = await github.rest.pulls.get( { owner, repo, pull_number: number } );
+            if ( ! pull.merged || pull.base.ref !== 'main' ) {
+              core.info( `#${ number } is not merged into main.` );
+              return;
+            }
+
+            const { data: file } = await github.rest.repos.getContent( { owner, repo, path: 'package.json', ref: pull.merge_commit_sha } );
+            const { version } = JSON.parse( Buffer.from( file.content, 'base64' ).toString( 'utf8' ) );
+            const milestones = await github.paginate( github.rest.issues.listMilestones, { owner, repo, state: 'all', per_page: 100 } );
+            let milestone = milestones.find( ( { title } ) => title === version );
+            if ( milestone?.state === 'closed' ) {
+              core.warning( `The milestone ${ version } is closed. Set the one of #${ number } by hand.` );
+              return;
+            }
+
+            const { repository } = await github.graphql(
+              `query( $owner: String!, $repo: String!, $number: Int! ) {
+                repository( owner: $owner, name: $repo ) {
+                  pullRequest( number: $number ) {
+                    closingIssuesReferences( first: 50 ) {
+                      nodes { number repository { nameWithOwner } }
+                    }
+                  }
+                }
+              }`,
+              { owner, repo, number }
+            );
+            const closed = repository.pullRequest.closingIssuesReferences.nodes
+              .filter( ( issue ) => issue.repository.nameWithOwner === `${ owner }/${ repo }` )
+              .map( ( issue ) => issue.number );
+
+            for ( const issue_number of [ number, ...closed ] ) {
+              const { data: item } = await github.rest.issues.get( { owner, repo, issue_number } );
+              if ( item.milestone ) {
+                core.info( `#${ issue_number } stays in ${ item.milestone.title }.` );
+                continue;
+              }
+              milestone ??= ( await github.rest.issues.createMilestone( { owner, repo, title: version } ) ).data;
+              await github.rest.issues.update( { owner, repo, issue_number, milestone: milestone.number } );
+              core.info( `#${ issue_number } is now in ${ version }.` );
+            }
