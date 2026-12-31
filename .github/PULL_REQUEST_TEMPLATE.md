@@ -12,3 +12,4 @@ Closes #
 - [ ] A test fails without this change, or the text above says why there is none.
 - [ ] What a user can notice is in `CHANGELOG.md`, and new options, labels and events are in `README.md`.
 - [ ] For a new or changed feature: I went through the [review checklist](https://github.com/noruzzamans/zenlightbox/blob/main/docs/review-checklist.md).
+- [ ] My first pull request here: I am in the [list of contributors](https://github.com/noruzzamans/zenlightbox/blob/main/CONTRIBUTING.md#credit), or would rather not be.

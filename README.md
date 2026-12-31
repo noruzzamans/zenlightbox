@@ -741,7 +741,26 @@ require-trusted-types-for 'script'; trusted-types 'none'
 
 ## Contributing
 
-How to contribute is in [CONTRIBUTING.md](CONTRIBUTING.md), and what a reviewer checks in [docs/review-checklist.md](docs/review-checklist.md).
+Help is welcome: a bug report, a fix, a better sentence in the documentation, or a check on a phone or with a screen reader.
+
+- **New here?** Start with a [good first issue](https://github.com/noruzzamans/zenlightbox/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). Each one says what to change and how to check it.
+- **No code needed:** the issues with [needs: device](https://github.com/noruzzamans/zenlightbox/issues?q=is%3Aissue+is%3Aopen+label%3A%22needs%3A+device%22) ask for somebody with a certain phone or screen reader.
+- **The guide:** [CONTRIBUTING.md](CONTRIBUTING.md) goes from the first issue to the merge. What a reviewer checks is in [docs/review-checklist.md](docs/review-checklist.md).
+
+### Contributors
+
+Thank you to everyone whose work is part of ZenLightbox.
+
+<!-- contributors: the newest comes last, five in a row -->
+<table>
+  <tr>
+    <td align="center" valign="top" width="120"><a href="https://github.com/noruzzamans"><img src="https://avatars.githubusercontent.com/u/46926901?v=4&amp;s=160" width="80" height="80" alt="" /><br /><sub><b>Noruzzaman</b></sub></a></td>
+    <td align="center" valign="top" width="120"><a href="https://github.com/faisalahammad"><img src="https://avatars.githubusercontent.com/u/13257516?v=4&amp;s=160" width="80" height="80" alt="" /><br /><sub><b>Faisal Ahammad</b></sub></a></td>
+  </tr>
+</table>
+<!-- /contributors -->
+
+Your first merged pull request puts you here. [CONTRIBUTING.md](CONTRIBUTING.md#credit) says how.
 
 ## Browser support and limits
 
@@ -759,7 +778,7 @@ In Firefox 110 and 111 the lightbox opens, but those versions ignore the attribu
 
 **Known limits of this version**
 
-- **Nobody has tried it by hand on a phone or a tablet, or with a screen reader.** The list of those checks is in the repository, in `docs/manual-checks.md`.
+- **Only a few checks were done by hand, on one Android phone.** Nobody has tried a real iPhone, a tablet or a screen reader. The list of those checks is in the repository, in `docs/manual-checks.md`.
 - **Zooming and moving an image with the fingers was tried on one Android phone,** and not yet on a real iPhone. The buttons do all of it.
 - **No fullscreen button on an iPhone.** Its browsers have fullscreen for videos only, so a video keeps the one of its own controls.
 - **Captions** are text or an element built in code, never a string of markup.
