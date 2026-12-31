@@ -915,6 +915,7 @@ zenlightbox/
   "peerDependencies": { "swiper": ">=14" },
   "peerDependenciesMeta": { "swiper": { "optional": true } },
   "sizeBudget": { "dist/zenlightbox.min.js": 31000, "dist/zenlightbox.min.css": 4900 },
+  "packBudget": { "size": 450000, "unpackedSize": 1600000 },
   "scripts": {
     "build": "node scripts/build.mjs",
     "typecheck": "tsc --noEmit && tsc --noEmit --project tests",
@@ -923,6 +924,7 @@ zenlightbox/
     "test:browser": "playwright test --config tests/browser/playwright.config.ts",
     "check:build": "node scripts/check-build.mjs",
     "size": "node scripts/size.mjs",
+    "check:pack": "node scripts/check-pack.mjs",
     "serve": "node scripts/serve.mjs",
     "prepack": "npm run build"
   }
@@ -990,6 +992,8 @@ All of them are development dependencies. None reaches `dist/`.
 | `dist/zenlightbox.min.css` | 4,801 bytes | 4,900 bytes |
 
 Each limit is the measured size plus about 2 %. The field `sizeBudget` in `package.json` is what counts, and `npm run size` compares the build with it. A pull request that adds a feature and goes over a limit raises it there, changes this table, and gives both values, the measured size and the reason under the heading "Size limit" in its text. The measurement has every module of version 1 in it, with the whole touch zoom.
+
+The npm package has limits of its own in the field `packBudget`, for the packed and the unpacked size: the values measured on 2026-12-31 (376,403 and 1,328,697 bytes) plus about a fifth. `npm run check:pack` compares them, and checks which files the package has.
 
 ## Engine contract
 

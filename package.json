@@ -25,6 +25,7 @@
     "./package.json": "./package.json"
   },
   "sizeBudget": { "dist/zenlightbox.min.js": 31000, "dist/zenlightbox.min.css": 4900 },
+  "packBudget": { "size": 450000, "unpackedSize": 1600000 },
   "scripts": {
     "build": "node scripts/build.mjs",
     "typecheck": "tsc --noEmit && tsc --noEmit --project tests",
@@ -33,6 +34,7 @@
     "test:browser": "playwright test --config tests/browser/playwright.config.ts",
     "check:build": "node scripts/check-build.mjs",
     "size": "node scripts/size.mjs",
+    "check:pack": "node scripts/check-pack.mjs",
     "serve": "node scripts/serve.mjs",
     "prepack": "npm run build"
   },
