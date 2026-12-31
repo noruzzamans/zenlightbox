@@ -185,6 +185,14 @@ Open one bug issue for each step, with the step, the row and the versions. The l
 
 Newest first. An entry is never changed afterwards. A row that nobody did is `not run`, with the reason.
 
+### 2026-12-31, version 0.1.0, commit 868c75f, a real Android phone
+
+The first real phone. Two steps were done, and a short look at the rest of the page `index`, not the whole list. So the row stays open.
+
+| Row | System and browser | Screen reader | Result | Steps with "no" | Issues | Not run | Remarks |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| D6 | Android 11, Samsung Galaxy A30. A browser tab that another app opened, by its look Chrome; its version was not noted | | `pass` for T-08 and V-01 | | | All other steps, one by one | T-08: with the back button of the phone, not with the gesture. V-01: the video file played to its end, with its captions. Images, a caption, the row of thumbnails and the buttons were looked at, and nothing wrong was seen |
+
 ### 2026-12-31, version 0.1.0, commit 868c75f, scripts and simulator
 
 Chrome was driven by a script, and Safari in the iOS Simulator by single gestures. No person touched a real phone or listened to a reader for this entry, so it answers no step that is marked "Phone", and the five rows needed for the first release stay open.
