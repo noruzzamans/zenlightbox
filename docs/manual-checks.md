@@ -185,6 +185,18 @@ Open one bug issue for each step, with the step, the row and the versions. The l
 
 Newest first. An entry is never changed afterwards. A row that nobody did is `not run`, with the reason.
 
+### 2026-12-31, version 0.1.0, commit 868c75f, scripts and simulator
+
+Chrome was driven by a script, and Safari in the iOS Simulator by single gestures. No person touched a real phone or listened to a reader for this entry, so it answers no step that is marked "Phone", and the five rows needed for the first release stay open.
+
+| Row | System and browser | Screen reader | Result | Steps with "no" | Issues | Not run | Remarks |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| D1, simulator only | iOS 27.3, Safari, iPhone 17 (simulator) | | `pass` for the steps that the entry of 2026-12-28 left open and that were done now: T-12, T-17, T-20, T-27, T-30, T-31, T-34 | | | T-23, T-26, T-29, T-32, V-02, V-05, V-06. All other steps: not done again | T-09: the tab had no page to go back to. The swipe from the edge then counts as a swipe and shows the previous item, and the lightbox works afterwards. T-31: ten times in one gesture |
+| D5, emulated only | macOS 27.3.1, Chrome 159 with the size and the touch events of a phone | | `pass` for the steps that were done, but for T-21 | T-21, up and down only | none yet: the code does it on purpose | T-01, T-08, T-14, T-31, V-02, V-03, V-05, V-07 | T-21: on an upright phone the wide image is lower than the stage. While it is, it stays in the middle, so a number near a corner moves up to 110 pixels towards the middle. Sideways it stays under the fingers. T-04: a quick swipe of 60 pixels is enough. A slow one, 0.5 seconds, has to cross half the screen. T-28: 20 of 20. T-29: 113 gestures with two and three fingers in 30 seconds. V-06: YouTube only; the frame is gone after a change, and sound was not listened to |
+| S1 to S4 | macOS 27.3.1, Chrome 159 | None. The names, roles and live texts that a reader is given were read out by a script | `not run` | | | No reader was listened to | R-01 to R-16: the names and texts are the ones in the table, each live text came once, and nothing of the page behind was among them. On `rtl`, "Hide thumbnails" and "Enter fullscreen" are English, because the demo page does not translate them |
+| M1, by a script | macOS 27.3.1, Chrome 159 | | `pass` | | | K-02 with another program: done with another tab | K-03: a window of a half and of a quarter of the size. K-04 and K-05: the settings were emulated. K-08: the first link of two lists and the button |
+| D2 to D4, D6 to D9 | | | `not run` | | | No such device at hand, or not done | |
+
 ### 2026-12-28, version 0.1.0, commit 96d3a36, simulator
 
 A first pass in the iOS Simulator, not on a real phone. It says nothing about the feel of a gesture, the speed of a device, a real camera cutout or a spoken screen reader. The rows with real devices are still to be done.
