@@ -746,21 +746,7 @@ Help is welcome: a bug report, a fix, a better sentence in the documentation, or
 - **New here?** Start with a [good first issue](https://github.com/noruzzamans/zenlightbox/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22). Each one says what to change and how to check it.
 - **No code needed:** the issues with [needs: device](https://github.com/noruzzamans/zenlightbox/issues?q=is%3Aissue+is%3Aopen+label%3A%22needs%3A+device%22) ask for somebody with a certain phone or screen reader.
 - **The guide:** [CONTRIBUTING.md](CONTRIBUTING.md) goes from the first issue to the merge. What a reviewer checks is in [docs/review-checklist.md](docs/review-checklist.md).
-
-### Contributors
-
-Thank you to everyone whose work is part of ZenLightbox.
-
-<!-- contributors: the newest comes last, five in a row -->
-<table>
-  <tr>
-    <td align="center" valign="top" width="120"><a href="https://github.com/noruzzamans"><img src="https://avatars.githubusercontent.com/u/46926901?v=4&amp;s=160" width="80" height="80" alt="" /><br /><sub><b>Noruzzaman</b></sub></a></td>
-    <td align="center" valign="top" width="120"><a href="https://github.com/faisalahammad"><img src="https://avatars.githubusercontent.com/u/13257516?v=4&amp;s=160" width="80" height="80" alt="" /><br /><sub><b>Faisal Ahammad</b></sub></a></td>
-  </tr>
-</table>
-<!-- /contributors -->
-
-Your first merged pull request puts you here. [CONTRIBUTING.md](CONTRIBUTING.md#credit) says how.
+- **Credit:** your first merged pull request puts you in the list of [contributors](#contributors).
 
 ## Browser support and limits
 
@@ -789,3 +775,69 @@ In Firefox 110 and 111 the lightbox opens, but those versions ignore the attribu
 ## Changes and security
 
 [CHANGELOG.md](CHANGELOG.md) lists what each version brings. [SECURITY.md](SECURITY.md) says how to report a vulnerability in private.
+
+---
+
+<a id="contributors"></a>
+
+## 👥 Contributors
+
+Thank you to all the amazing people who contribute to ZenLightbox!
+
+<!-- contributors: the newest comes last, seven in a row -->
+<table>
+  <tbody>
+    <tr>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/noruzzamans"><img src="https://avatars.githubusercontent.com/u/46926901?v=4" width="100" alt="Noruzzaman" /></a><br /><sub><b>Noruzzaman</b></sub></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/faisalahammad"><img src="https://avatars.githubusercontent.com/u/13257516?v=4" width="100" alt="Faisal Ahammad" /></a><br /><sub><b>Faisal Ahammad</b></sub></td>
+    </tr>
+  </tbody>
+</table>
+<!-- /contributors -->
+
+Contributions of any kind are welcome! See our [Contributing Guide](CONTRIBUTING.md) to get started.
+
+---
+
+## 👨‍💻 Maintainer & Credits
+
+<p align="center">
+  <img src="https://avatars.githubusercontent.com/noruzzamans" alt="Noruzzaman" width="90" height="90" style="border-radius: 50%;">
+</p>
+
+<p align="center">
+  <strong>Noruzzaman</strong><br>
+  WordPress Core & Gutenberg Engineer | Open Source Maintainer
+</p>
+
+<p align="center">
+  <a href="https://github.com/noruzzamans" title="GitHub">
+    <img src="https://img.shields.io/badge/--181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub">
+  </a>
+  <a href="https://linkedin.com/in/noruzzaman" title="LinkedIn">
+    <img src="https://img.shields.io/badge/--0A66C2?style=for-the-badge&logo=data:image/svg%2Bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0id2hpdGUiPjxwYXRoIGQ9Ik0xOSAwaC0xNGMtMi43NjIgMC01IDIuMjM4LTUgNXYxNGMwIDIuNzYyIDIuMjM4IDUgNSA1aDE0YzIuNzYyIDAgNS0yLjIzOCA1LTV2LTE0YzAtMi43NjItMi4yMzgtNS01LTV6bS0xMSAxOWgtM3YtMTBoM3YxMHptLTEuNS0xMS4yNjhjLS45NjYgMC0xLjc1LS43OS0xLjc1LTEuNzY0cy43ODQtMS43NjQgMS43NS0xLjc2NCAxLjc1Ljc5IDEuNzUgMS43NjQtLjc4MyAxLjc2NC0xLjc1IDEuNzY0em0xMy41IDExLjI2OGgtM3YtNS42MDRjMC0zLjM2OC00LTMuMTEzLTQtMHY1LjYwNGgtM3YtMTBoM3YxLjMwOWMxLjM5Ni0yLjU4NiA3LTIuNzc3IDcgMi40NzZ2Ni4yMTV6Ii8+PC9zdmc+" alt="LinkedIn">
+  </a>
+  <a href="https://x.com/Noruzzamanwp" title="X (Twitter)">
+    <img src="https://img.shields.io/badge/--000000?style=for-the-badge&logo=x&logoColor=white" alt="X (Twitter)">
+  </a>
+  <a href="https://profiles.wordpress.org/noruzzaman/" title="WordPress.org Profile">
+    <img src="https://img.shields.io/badge/--21759B?style=for-the-badge&logo=wordpress&logoColor=white" alt="WordPress Profile">
+  </a>
+</p>
+
+### Special Credits
+
+- [Swiper](https://swiperjs.com/) — The slide engine that moves between the items.
+- [TypeScript](https://www.typescriptlang.org/) — The language of the source.
+- [Playwright](https://playwright.dev/) and [Vitest](https://vitest.dev/) — The tests in real browsers and without one.
+- [esbuild](https://esbuild.github.io/) — The build.
+
+### Trademarks
+
+ZenLightbox is an independent project. It is not affiliated with, endorsed by, or sponsored by any company named on this page. All product names and trademarks belong to their owners and are used here only to say what the library works with.
+
+---
+
+<p align="center">
+  Made with ❤️ for the open source community
+</p>
