@@ -1,0 +1,29 @@
+name: Idea
+description: Something the library should be able to do
+labels: ['type: enhancement']
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What do you or your visitors want to do, and what is in the way today?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: Describe it in your own words. Please do not paste code, text or pictures from another lightbox.
+    validations:
+      required: true
+  - type: textarea
+    id: others
+    attributes:
+      label: Other ways
+      description: What you do today instead, or other solutions you thought of.
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Help
+      options:
+        - label: I would like to work on this myself
