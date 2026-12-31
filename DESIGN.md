@@ -820,7 +820,9 @@ zenlightbox/
 ├── CONTRIBUTING.md
 ├── DESIGN.md                          This file
 ├── LICENSE                            MIT
-├── .github/workflows/ci.yml           Every check, on each pull request
+├── .github/workflows/
+│   ├── ci.yml                         Every check, on each pull request
+│   └── release.yml                    Builds the tarball from a version tag
 ├── .gitignore, .nvmrc                 dist/, node_modules/, test output; the Node version
 ├── tsconfig.json                      Strict type check of src/; writes declarations only
 ├── eslint.config.mjs                  Lint rules with the bans
@@ -828,6 +830,8 @@ zenlightbox/
 ├── scripts/
 │   ├── build.mjs                      Writes dist/
 │   ├── check-build.mjs                Looks for forbidden code in dist/
+│   ├── check-pack.mjs                 Looks at what the npm package would contain
+│   ├── check-tag.mjs                  Compares a version tag with the manifest and the changelog
 │   ├── draw-fixtures.mjs              Draws the images in tests/fixtures/
 │   ├── serve.mjs                      Static server for the demo pages
 │   └── size.mjs                       Compares dist/ with the size limits
