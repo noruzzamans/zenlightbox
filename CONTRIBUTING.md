@@ -34,6 +34,7 @@ You need Node 22, in version 22.22.2 or later. Run these in this folder:
 | `npm run build` | Writes `dist/` |
 | `npm run check:build` | Finds forbidden code in `dist/` |
 | `npm run size` | Compares the built files with their size limits |
+| `npm run check:pack` | Checks which files the npm package would have, and its size |
 | `npm run test:browser` | Runs the browser tests on the built files |
 | `npm run serve` | Shows the demo pages of the last build |
 

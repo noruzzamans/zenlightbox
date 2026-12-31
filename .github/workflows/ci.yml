@@ -64,6 +64,9 @@ jobs:
       - name: Check Built File Sizes
         run: npm run size
 
+      - name: Check Package Contents
+        run: npm run check:pack
+
       # A raised limit is allowed, with its reason in the pull request
       - name: Point Out Raised Size Limits
         if: github.event_name == 'pull_request'
