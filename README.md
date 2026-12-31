@@ -13,7 +13,7 @@ ZenLightbox shows images and videos of a page in a layer above it. It is built o
 Three facts to know before you choose it:
 
 - **You supply the slide engine.** Version 1 moves between items through Swiper, which is not part of the package. See [Requirements](#requirements).
-- **There is no fullscreen button on an iPhone, and zooming and moving an image with the fingers is not yet tried on a phone.** See [Browser support and limits](#browser-support-and-limits).
+- **There is no fullscreen button on an iPhone, and zooming and moving an image with the fingers is not yet tried on a real one.** See [Browser support and limits](#browser-support-and-limits).
 - **A YouTube or Vimeo item contacts the video host only after a press on play.** See [Privacy and page policy](#privacy-and-page-policy).
 
 ## Requirements
@@ -314,7 +314,7 @@ const lightbox = createLightbox( {
 } );
 ```
 
-What the fingers do was tested with events made by a script and is not yet tried on a phone.
+What the fingers do was tested with events made by a script and tried on one Android phone, but not yet on a real iPhone.
 
 ### Slideshow
 
@@ -760,7 +760,7 @@ In Firefox 110 and 111 the lightbox opens, but those versions ignore the attribu
 **Known limits of this version**
 
 - **Nobody has tried it by hand on a phone or a tablet, or with a screen reader.** The list of those checks is in the repository, in `docs/manual-checks.md`.
-- **Zooming and moving an image with the fingers is not yet tried on a phone.** The buttons do all of it.
+- **Zooming and moving an image with the fingers was tried on one Android phone,** and not yet on a real iPhone. The buttons do all of it.
 - **No fullscreen button on an iPhone.** Its browsers have fullscreen for videos only, so a video keeps the one of its own controls.
 - **Captions** are text or an element built in code, never a string of markup.
 - **Attributes** carry the fields of an item and no options.
