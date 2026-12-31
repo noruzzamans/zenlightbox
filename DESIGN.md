@@ -823,7 +823,7 @@ zenlightbox/
 ├── .github/                           Forms for issues, the template of a pull request, code owner
 ├── .github/workflows/
 │   ├── ci.yml                         Every check, on each pull request
-│   ├── labels.yml                     Labels of pull requests, and of issues that can start
+│   ├── labels.yml                     Labels and author of pull requests, and issues that can start
 │   └── release.yml                    Builds a version from its tag and publishes it
 ├── .gitignore, .nvmrc                 dist/, node_modules/, test output; the Node version
 ├── tsconfig.json                      Strict type check of src/; writes declarations only

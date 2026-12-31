@@ -1,8 +1,9 @@
 name: Labels
 
-# Sets the labels that follow from a title, a folder or a closed issue. The
-# rules are in scripts/labels.mjs. No code of a pull request runs here: both
-# events use this file and the scripts of main, and read the rest as data.
+# Sets the labels that follow from a title, a folder or a closed issue, and
+# assigns a pull request to its author. The rules for the labels are in
+# scripts/labels.mjs. No code of a pull request runs here: both events use this
+# file and the scripts of main, and read the rest as data.
 on:
   # Not pull_request_target, which GitHub blocks in public repositories. The
   # second run is for a pull request whose title changed in the meantime.
@@ -20,7 +21,7 @@ concurrency:
 
 jobs:
   pull-request:
-    name: Label the Pull Request
+    name: Label and Assign the Pull Request
     if: github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -48,6 +49,13 @@ jobs:
             if ( ! pull ) {
               core.info( `No open pull request ends with ${ head_sha }.` );
               return;
+            }
+
+            // GitHub passes over an author whom it does not let be assigned.
+            const { login, type } = pull.user;
+            if ( type === 'User' && ! pull.assignees.length ) {
+              const { data } = await github.rest.issues.addAssignees( { owner, repo, issue_number: pull.number, assignees: [ login ] } );
+              core.info( `#${ pull.number }: assigned to ${ data.assignees.map( ( user ) => user.login ).join( ', ' ) || 'nobody' }.` );
             }
 
             const files = await github.paginate( github.rest.pulls.listFiles, { owner, repo, pull_number: pull.number, per_page: 100 } );
