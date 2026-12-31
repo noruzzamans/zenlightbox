@@ -1,14 +1,15 @@
 name: Release
 
-# A version tag builds the file of a release. Started by hand it is a rehearsal:
-# the same job without the check of the tag. Nothing here can publish.
+# A version tag builds the file of a release, and a maintainer approves that it
+# goes to npm. Started by hand it is a rehearsal: the same build without the
+# check of the tag, and nothing is published. The guide is docs/releasing.md.
 on:
   push:
     tags:
       - 'v[0-9]+.[0-9]+.[0-9]+'
   workflow_dispatch:
 
-# Least privilege: the job reads the repository and nothing else
+# Least privilege: only `publish` asks for more, and gets nothing of this
 permissions:
   contents: read
 
@@ -117,3 +118,42 @@ jobs:
           name: zenlightbox-tarball
           path: ${{ runner.temp }}/release/${{ steps.pack.outputs.tarball }}
           if-no-files-found: error
+
+  # Checks out, installs and builds nothing: the tarball is all it knows. There
+  # is no token. npm trusts this file, this repository and this environment
+  publish:
+    name: Publish to npm
+    needs: build
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Waits for a maintainer. See docs/releasing.md
+    environment:
+      name: npm-publish
+      url: https://www.npmjs.com/package/zenlightbox
+    permissions:
+      id-token: write
+    steps:
+      # Brings npm 11.21.3. Trusted publishing needs 11.5.1, and the Node of
+      # .nvmrc brings an older one
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24.24.0'
+          package-manager-cache: false
+
+      - name: Download the Tarball
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: zenlightbox-tarball
+
+      - name: Compare the SHA-256
+        run: echo "$SHA256  $TARBALL" | sha256sum --check --strict
+        env:
+          TARBALL: ${{ needs.build.outputs.tarball }}
+          SHA256: ${{ needs.build.outputs.sha256 }}
+
+      - name: Publish
+        run: npm publish "./$TARBALL" --provenance --access public --ignore-scripts
+        env:
+          TARBALL: ${{ needs.build.outputs.tarball }}
