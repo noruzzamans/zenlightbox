@@ -820,6 +820,7 @@ zenlightbox/
 ├── CONTRIBUTING.md
 ├── DESIGN.md                          This file
 ├── LICENSE                            MIT
+├── .github/                           Forms for issues, the template of a pull request, code owner
 ├── .github/workflows/
 │   ├── ci.yml                         Every check, on each pull request
 │   ├── labels.yml                     Labels of pull requests, and of issues that can start

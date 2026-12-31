@@ -1,0 +1,53 @@
+name: Bug
+description: Something does not work as the documentation says
+labels: ['type: bug']
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happens
+      description: Add the error from the browser console if there is one. A screenshot or a short recording helps a lot.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps
+      description: From opening the page to the problem. A link to a small page that shows it is best.
+      placeholder: |
+        1. Open the lightbox with the options …
+        2. Swipe to the second image
+        3. …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of ZenLightbox
+      description: The property `version` has it. For a build of your own, give the commit.
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: input
+    id: swiper
+    attributes:
+      label: Version of Swiper
+      placeholder: 14.5.0
+  - type: input
+    id: environment
+    attributes:
+      label: Browser and device
+      placeholder: Safari 26 on an iPhone 17, or Firefox 150 on Windows 11
+    validations:
+      required: true
+  - type: input
+    id: reader
+    attributes:
+      label: Screen reader
+      description: Only if you use one.
