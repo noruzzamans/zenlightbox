@@ -85,7 +85,7 @@ Page: `stress`, "The large image". The numbers in the images help you to see whe
 
 | ID | | Do | Then |
 | :--- | :--- | :--- | :--- |
-| T-21 | Phone | Spread two fingers on a number near a corner | The number stays under the fingers. The page and the buttons do not grow |
+| T-21 | Phone | Spread two fingers on a number near a corner | The number stays under the fingers, except where that would leave a gap at an edge: while the image is lower than the space it has, it stays in the middle, and the number moves up or down a little. The page and the buttons do not grow |
 | T-22 | Phone | Bring the fingers together | The image fits the screen again, and the next swipe changes it |
 | T-23 | Phone | Put one finger down, move it a little, add the second | The image does not change to another one |
 | T-24 | Phone | Zoom in, drag to all four sides | The image follows the finger and stops at its edges |
