@@ -264,9 +264,12 @@ for ( const [ preload, expected ] of [
 test( 'a quick run asks for few files and ends with the last', async ( {
 	page,
 } ) => {
-	// Every file is slow, as on a phone.
+	// No file arrives before the run is over. One that did would rightly stay
+	// until the move ends, and be counted.
+	let release = () => {};
+	const isOver = new Promise< void >( ( done ) => ( release = done ) );
 	await page.route( `**${ FILES }*`, async ( route ) => {
-		await new Promise( ( done ) => setTimeout( done, 150 ) );
+		await isOver;
 		await route.continue().catch( () => {} );
 	} );
 	const items = Array.from( { length: 40 }, ( _, number ) => ( {
@@ -286,6 +289,7 @@ test( 'a quick run asks for few files and ends with the last', async ( {
 		}
 		return count;
 	} );
+	release();
 	expect( most ).toBeLessThanOrEqual( 3 );
 	await expect( page.locator( '.is-current' ) ).toHaveClass( /is-loaded/ );
 	await expect( page.locator( '.is-loaded' ) ).toHaveCount( 3 );
