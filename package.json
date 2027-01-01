@@ -59,7 +59,7 @@
     "postcss": "^8.5.35",
     "swiper": "14.5.0",
     "typescript": "~6.0.3",
-    "typescript-eslint": "^8.77.0",
+    "typescript-eslint": "^8.79.0",
     "vitest": "^5.1.2"
   }
 }
