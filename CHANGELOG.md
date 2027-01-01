@@ -8,7 +8,7 @@ What a user of the package can notice. The layout is that of [Keep a Changelog](
 
 The first change after a published version raises `version` in `package.json` and opens a new entry marked `Unreleased`. The release puts the date in its place.
 
-## [0.1.0] - Unreleased
+## [0.1.0] - 2027-01-01
 
 The first version.
 
@@ -47,6 +47,7 @@ The first version.
 
 ### Limits
 
+- **Nobody has used it with a screen reader yet.** Names, roles and announcements were read out by a script. A few checks were done by hand, on one Android phone.
 - **You supply the slide engine:** `swiperEngine` with Swiper 14 or later.
 - **No CommonJS build.** There are ES modules and a classic script.
 - **No fullscreen button** where the browser has no fullscreen for a part of a page, as in Safari on an iPhone.

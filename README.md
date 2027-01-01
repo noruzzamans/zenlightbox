@@ -1,7 +1,5 @@
 # ZenLightbox
 
-> **Not on npm yet.** The import paths below work from the first release on.
-
 ## What it is
 
 ZenLightbox shows images and videos of a page in a layer above it. It is built on the native modal `<dialog>` and written in TypeScript.
