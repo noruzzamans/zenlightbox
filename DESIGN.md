@@ -26,7 +26,7 @@ The library stands alone:
 - It imports nothing from a project that uses it.
 - It has no runtime dependency. The slide engine it needs in version 1 is handed over by the caller.
 
-Status: built, and not yet published. The record was started on 2026-12-25, before the first line of code.
+Status: built. `0.1.0` is the first version on npm. The record was started on 2026-12-25, before the first line of code.
 
 How to read and change this record:
 
